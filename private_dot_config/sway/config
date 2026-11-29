@@ -83,6 +83,8 @@ for_window [class="[pP]avucontrol"] floating enable
 for_window [app_id="float_term"] floating enable
 for_window [class="float_term"] floating enable
 for_window [app_id="io.github.jakebgrant.phylax"] floating enable, border pixel 2, sticky enable
+for_window [app_id="mpv"] floating enable, border pixel 2
+for_window [class="mpv"] floating enable, border pixel 2
 
 # Multimonitor
 bindsym $mod+j output eDP-1 toggle

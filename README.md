@@ -158,41 +158,27 @@ Local LLM coding setup powered by **`llama.cpp`** and [**Charmbracelet Crush**](
 ### Configured Files
 * **Crush Config:** `~/.config/crush/crushrc` (`private_dot_config/crush/crushrc`)
   * Connects to `http://localhost:8080/v1` with `--discover-models true`.
-  * Registers Gemma 3 12B Instruct and DeepSeek V2 Lite Chat, both at 32K context. DeepSeek is the large model and Gemma is the small model.
+  * Discovers models exposed by the llama.cpp server. No model entries need to be maintained in Crush.
   * Grants full built-in tool auto-approval (`permissions allow ...`) and unblocks default bash restrictions (`permissions unblock ...`).
-  * `model large` and `model small` select Crush's preferred roles; `llama-server` still serves one GGUF at a time. Set the model's ID to its filename with `--alias` when starting the server.
+  * Use Crush's model picker (`Ctrl+M`) to select among the discovered models.
 
 ### Changing Models
-Start the chosen model with `llama-server`, for example:
+Start llama.cpp in router mode and point it at the GGUF directory:
    ```bash
    llama-server \
-     -m /run/media/tdynamos/Primary/AIModels/gemma-3-12b-it-Q4_K_M.gguf \
-     --alias gemma-3-12b-it-Q4_K_M.gguf \
+     --models-dir /run/media/tdynamos/Primary/AIModels \
+     --models-max 1 \
      -ngl 99 -fa on -ctk q8_0 -ctv q8_0 -c 32768 --port 8080
    ```
-Use `--alias DeepSeek-V2-Lite-Chat.Q4_K_M.gguf` and its file path to serve DeepSeek instead. Update `model add`, `model large`, and `model small` in `~/.local/share/chezmoi/private_dot_config/crush/crushrc` when adding models:
-   ```bash
-   model add llamacpp/<gguf-filename> \
-     --name "Display Name" \
-     --context-window 32768 \
-     --default-max-tokens 8192
+The router lists GGUFs from that directory and loads the selected model on demand. Restart Crush after changing the directory contents so it refreshes its discovered model list.
 
-   model large llamacpp/<gguf-filename>
-   model small llamacpp/<gguf-filename>
-   ```
-Apply the Crush config and clear the cached discovery list if a model was removed:
+Apply the Crush config:
    ```bash
    chezmoi apply ~/.config/crush/crushrc
-   rm -f ~/.local/share/crush/discovered_models/llamacpp.json
    ```
 
 ### Changing the Context Window
-Keep the server's `-c` value aligned with `--context-window` in Crush:
-1. Edit both values in `~/.local/share/chezmoi/private_dot_config/crush/crushrc` and the `llama-server` command.
-2. Restart `llama-server` with the updated `-c` value:
-   ```bash
-   chezmoi apply ~/.config/crush/crushrc
-   ```
+Change `-c` in the router command above; that value applies to each model it loads. Restart the server after changing it.
 
 ### Useful Crush Commands & Shortcuts
 * **Run Crush:** `crush` *(or `crush -yy` for sysadmin mode across future MCP tools too)*

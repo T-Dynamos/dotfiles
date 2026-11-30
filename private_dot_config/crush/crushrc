@@ -9,20 +9,8 @@ provider add llamacpp \
   --base-url "http://localhost:8080/v1" \
   --discover-models true
 
-# Register local GGUF models served by llama-server. Start one at a time; its
-# model ID is the GGUF filename (the default llama-server model name).
-model add llamacpp/gemma-3-12b-it-Q4_K_M.gguf \
-  --name "Gemma 3 12B" \
-  --context-window 32768 \
-  --default-max-tokens 8192
-
-model add llamacpp/DeepSeek-V2-Lite-Chat.Q4_K_M.gguf \
-  --name "DeepSeek V2 Lite Chat" \
-  --context-window 32768 \
-  --default-max-tokens 8192
-
-model large llamacpp/DeepSeek-V2-Lite-Chat.Q4_K_M.gguf
-model small llamacpp/gemma-3-12b-it-Q4_K_M.gguf
+# Crush discovers model IDs exposed by llama-server's /v1/models endpoint.
+# Run llama-server in router mode with --models-dir to expose all local GGUFs.
 
 # Give local prefill enough breathing room (default is 60s)
 option request-timeout 300

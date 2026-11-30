@@ -151,58 +151,48 @@ change-wallpaper --watch
 
 ---
 
-## Local AI Coding Stack (`Ollama` + `Crush`)
+## Local AI Coding Stack (`llama.cpp` + `Crush`)
 
-Local LLM coding setup powered by **`ollama-vulkan`** (AMD Radeon 780M RADV Vulkan) and [**Charmbracelet Crush**](https://github.com/charmbracelet/crush).
+Local LLM coding setup powered by **`llama.cpp`** and [**Charmbracelet Crush**](https://github.com/charmbracelet/crush). The GGUF files live on `/run/media/tdynamos/Primary/AIModels/`.
 
 ### Configured Files
 * **Crush Config:** `~/.config/crush/crushrc` (`private_dot_config/crush/crushrc`)
-  * Connects to `http://localhost:11434/v1/` with `--discover-models true`.
-  * Currently configures `ollama/qwen3.6:35b` (`131072` / `128K` context, `--thinking toggleable`, `--supports-images true`, `--think` enabled on `model large`).
+  * Connects to `http://localhost:8080/v1` with `--discover-models true`.
+  * Registers Gemma 3 12B Instruct and DeepSeek V2 Lite Chat, both at 32K context. DeepSeek is the large model and Gemma is the small model.
   * Grants full built-in tool auto-approval (`permissions allow ...`) and unblocks default bash restrictions (`permissions unblock ...`).
-* **Ollama Environment:** `~/.config/fish/conf.d/ollama.fish` & `~/.config/environment.d/20-ollama.conf`
-  * `OLLAMA_IGPU_ENABLE=1` — prevents Ollama from dropping integrated GPUs (`Radeon 780M`).
-  * `OLLAMA_FLASH_ATTENTION=1` & `OLLAMA_KV_CACHE_TYPE=q8_0` — halves KV-cache RAM usage.
-  * `OLLAMA_CONTEXT_LENGTH=131072` — sets server context length to `128K` (must stay aligned with `crushrc`).
+  * `model large` and `model small` select Crush's preferred roles; `llama-server` still serves one GGUF at a time. Set the model's ID to its filename with `--alias` when starting the server.
 
 ### Changing Models
-1. Pull or remove models in Ollama:
+Start the chosen model with `llama-server`, for example:
    ```bash
-   ollama pull qwen3.5:9b      # example: fast 100%-GPU model
-   ollama rm qwen3.6:35b       # remove unused model files
-   ollama list
+   llama-server \
+     -m /run/media/tdynamos/Primary/AIModels/gemma-3-12b-it-Q4_K_M.gguf \
+     --alias gemma-3-12b-it-Q4_K_M.gguf \
+     -ngl 99 -fa on -ctk q8_0 -ctv q8_0 -c 32768 --port 8080
    ```
-2. Update `model add`, `model large`, and `model small` in `~/.local/share/chezmoi/private_dot_config/crush/crushrc`:
+Use `--alias DeepSeek-V2-Lite-Chat.Q4_K_M.gguf` and its file path to serve DeepSeek instead. Update `model add`, `model large`, and `model small` in `~/.local/share/chezmoi/private_dot_config/crush/crushrc` when adding models:
    ```bash
-   model add ollama/<model-tag> \
+   model add llamacpp/<gguf-filename> \
      --name "Display Name" \
-     --context-window 131072 \
-     --default-max-tokens 16384 \
-     --thinking toggleable \
-     --supports-images true
+     --context-window 32768 \
+     --default-max-tokens 8192
 
-   model large ollama/<model-tag> --think
-   model small ollama/<model-tag>
+   model large llamacpp/<gguf-filename>
+   model small llamacpp/<gguf-filename>
    ```
-3. Apply & clear cached discovery list if you removed models:
+Apply the Crush config and clear the cached discovery list if a model was removed:
    ```bash
    chezmoi apply ~/.config/crush/crushrc
-   rm -f ~/.local/share/crush/discovered_models/ollama.json
+   rm -f ~/.local/share/crush/discovered_models/llamacpp.json
    ```
 
 ### Changing the Context Window
-Always keep **both** Ollama (`OLLAMA_CONTEXT_LENGTH`) and Crush (`--context-window`) at the same value so Crush auto-compacts (~80% full) before Ollama truncates early turns:
-1. Edit `OLLAMA_CONTEXT_LENGTH` in:
-   * `~/.local/share/chezmoi/private_dot_config/private_fish/conf.d/ollama.fish`
-   * `~/.local/share/chezmoi/private_dot_config/environment.d/20-ollama.conf`
-2. Edit `--context-window` to match in `~/.local/share/chezmoi/private_dot_config/crush/crushrc`.
-3. Apply and restart `ollama serve` (open a fresh Fish shell so new env vars are loaded):
+Keep the server's `-c` value aligned with `--context-window` in Crush:
+1. Edit both values in `~/.local/share/chezmoi/private_dot_config/crush/crushrc` and the `llama-server` command.
+2. Restart `llama-server` with the updated `-c` value:
    ```bash
-   chezmoi apply ~/.config/crush/crushrc ~/.config/fish/conf.d/ollama.fish ~/.config/environment.d/20-ollama.conf
-   systemctl --user set-environment OLLAMA_CONTEXT_LENGTH=131072   # match new value
-   pkill ollama; ollama serve
+   chezmoi apply ~/.config/crush/crushrc
    ```
-   *(Verify with `ollama ps` while a model is loaded that `CONTEXT` and `PROCESSOR` match expectations.)*
 
 ### Useful Crush Commands & Shortcuts
 * **Run Crush:** `crush` *(or `crush -yy` for sysadmin mode across future MCP tools too)*

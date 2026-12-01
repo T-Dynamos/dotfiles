@@ -12,6 +12,12 @@ provider add llamacpp \
 # Crush discovers model IDs exposed by llama-server's /v1/models endpoint.
 # Run llama-server in router mode with --models-dir to expose all local GGUFs.
 
+# Python language server for diagnostics and code navigation.
+lsp add pylsp --command pylsp \
+  --filetypes py --filetypes pyi \
+  --root-markers pyproject.toml --root-markers setup.cfg \
+  --root-markers requirements.txt --root-markers .git
+
 # Give local prefill enough breathing room (default is 60s)
 option request-timeout 300
 

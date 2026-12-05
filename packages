@@ -1,7 +1,11 @@
 sway
 swaybg
+swayidle
 swaylock
 swaync
+fprintd
+lightdm
+lightdm-slick-greeter
 waybar
 wofi
 xorg-xwayland
@@ -36,5 +40,6 @@ python
 python-pip
 python-pillow
 go
-ollama-vulkan
+llama-cpp
+ggml-vulkan
 easyeffects

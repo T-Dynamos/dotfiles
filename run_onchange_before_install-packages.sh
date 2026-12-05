@@ -8,8 +8,12 @@ ARCH_PACKAGES=(
   # Window manager & Wayland core
   sway
   swaybg
+  swayidle
   swaylock
   swaync
+  fprintd
+  lightdm
+  lightdm-slick-greeter
   waybar
   wofi
   xorg-xwayland
@@ -52,7 +56,8 @@ ARCH_PACKAGES=(
   go
 
   # Local AI stack
-  ollama-vulkan
+  llama-cpp
+  ggml-vulkan
 )
 
 AUR_PACKAGES=(
@@ -109,4 +114,47 @@ if ! command -v crush >/dev/null 2>&1; then
   else
     echo "Warning: 'go' is not installed; skipping charmbracelet/crush installation." >&2
   fi
+fi
+
+# Auto-configure LightDM (slick-greeter + Material style + fingerprint) and swaylock PAM
+if command -v lightdm >/dev/null 2>&1; then
+  if [ -f /etc/lightdm/lightdm.conf ] && ! grep -q '^greeter-session=lightdm-slick-greeter' /etc/lightdm/lightdm.conf; then
+    sudo sed -i 's|^#*greeter-session=.*|greeter-session=lightdm-slick-greeter|' /etc/lightdm/lightdm.conf
+  fi
+
+  if [ -f "$HOME/.config/wallpaper" ] && [ ! -f /usr/share/pixmaps/lightdm-wallpaper.png ]; then
+    sudo install -Dm644 "$HOME/.config/wallpaper" /usr/share/pixmaps/lightdm-wallpaper.png
+  fi
+
+  if [ ! -f /etc/lightdm/slick-greeter.conf ]; then
+    sudo tee /etc/lightdm/slick-greeter.conf >/dev/null <<'EOF'
+[Greeter]
+background=/usr/share/pixmaps/lightdm-wallpaper.png
+background-color=#0A0D1B
+draw-user-backgrounds=false
+draw-grid=false
+show-hostname=false
+show-a11y=false
+theme-name=Breeze-Dark
+icon-theme-name=Qogir-Dark
+font-name=JetBrainsMono Nerd Font 11
+EOF
+  fi
+
+  if [ -f /etc/pam.d/lightdm ] && ! grep -q 'pam_fprintd.so' /etc/pam.d/lightdm; then
+    sudo sed -i '0,/^auth/{s|^auth|auth        sufficient  pam_fprintd.so\nauth|}' /etc/pam.d/lightdm
+  fi
+
+  if ! systemctl is-enabled --quiet lightdm.service 2>/dev/null; then
+    sudo systemctl enable lightdm.service
+  fi
+fi
+
+if [ -f /etc/pam.d/swaylock ] && ! grep -q 'pam_fprintd.so' /etc/pam.d/swaylock; then
+  sudo tee /etc/pam.d/swaylock >/dev/null <<'EOF'
+#%PAM-1.0
+auth sufficient pam_unix.so try_first_pass likeauth nullok nodelay
+auth sufficient pam_fprintd.so max-tries=1 timeout=5
+auth include login
+EOF
 fi

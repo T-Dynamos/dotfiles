@@ -40,7 +40,7 @@ output DP-1 mode 1920x1080@75Hz
 # Load Xresources to ensure XWayland / X11 applications scale properly at 125% (120 DPI = 96 * 1.25)
 exec_always xrdb -merge ~/.Xresources
 
-exec easyeffects --hide-window
+# exec easyeffects --hide-window
 
 # Disable suspend when laptop lid is closed (do nothing on lid close)
 exec pgrep -f "handle-lid-switch" || systemd-inhibit --what=handle-lid-switch --who="Sway" --why="Do nothing on lid close" sleep infinity
@@ -53,7 +53,8 @@ exec pgrep -f "handle-lid-switch" || systemd-inhibit --what=handle-lid-switch --
 #
 # This will lock your screen after 300 seconds of inactivity, then turn off
 # your displays after another 300 seconds, and turn your screens back on when
-# resumed. It will also lock your screen before your computer goes to sleep.
+# Lock via GDM before sleep (so wakeup shows GDM lock screen)
+exec pgrep -x swayidle || swayidle -w before-sleep 'gdmflexiserver'
 ### Input configuration
 #
 # Touchpad configuration (enable tap-to-click on all touchpads)
@@ -77,6 +78,7 @@ for_window [class="python3.12"] floating enable
 for_window [class="python3.13"] floating enable
 for_window [class="python3.14"] floating enable
 for_window [class="python3.15"] floating enable
+for_window [class="ChaosEditor"] floating enable
 for_window [app_id="pavucontrol"] floating enable
 for_window [app_id="org.pulseaudio.pavucontrol"] floating enable
 for_window [class="[pP]avucontrol"] floating enable
@@ -98,7 +100,8 @@ bindsym $mod+Escape exec $file_manager
 bindsym $mod+BackSpace exec $browser
 bindsym $mod+Shift+BackSpace exec chromium
 bindsym $mod+c kill
-bindsym $mod+l exec swaylock
+bindsym $mod+l exec gdmflexiserver
+bindsym $mod+Shift+l exec systemctl suspend
 bindsym $mod+Shift+p exec hyprpicker --render-inactive --autocopy
 bindsym $mod+Shift+w exec /home/tdynamos/.local/bin/random-wallpaper
 bindsym  --whole-window button8 exec playerctl play-pause
@@ -191,12 +194,12 @@ bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
 bindsym $mod+shift+s mode "󰹑  [ S | W | R ]"
 
 mode " Recording" {
-    bindsym $mod+shift+r mode "default", exec pkill wf-recorder
+    bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
 }
 
 mode "  With Audio [y/n]?" {
-    bindsym n mode " Recording", exec wf-recorder -x yuv420p -g $(slurp) -f ~/Videos/$(date +%Y-%m-%d_%H-%m-%s).mkv
-    bindsym y mode " Recording", exec wf-recorder -x yuv420p -g $(slurp) -f ~/Videos/$(date +%Y-%m-%d_%H-%m-%s).mkv --audio
+    bindsym n mode " Recording", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -o ~/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4 || swaymsg mode default'
+    bindsym y mode " Recording", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -o ~/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4 || swaymsg mode default'
     bindsym Escape mode "default"
 }
 

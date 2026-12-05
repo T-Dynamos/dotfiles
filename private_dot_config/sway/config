@@ -53,8 +53,8 @@ exec pgrep -f "handle-lid-switch" || systemd-inhibit --what=handle-lid-switch --
 #
 # This will lock your screen after 300 seconds of inactivity, then turn off
 # your displays after another 300 seconds, and turn your screens back on when
-# Lock via swaylock before sleep
-exec pgrep -x swayidle || swayidle -w before-sleep 'swaylock -f'
+# Lock via swaylock before sleep (if swayidle is installed)
+exec_always sh -c 'pgrep -x swayidle >/dev/null || (command -v swayidle >/dev/null && swayidle -w before-sleep "swaylock -f")'
 ### Input configuration
 #
 # Touchpad configuration (enable tap-to-click on all touchpads)
@@ -101,7 +101,7 @@ bindsym $mod+BackSpace exec $browser
 bindsym $mod+Shift+BackSpace exec chromium
 bindsym $mod+c kill
 bindsym $mod+l exec swaylock
-bindsym $mod+Shift+l exec systemctl suspend
+bindsym $mod+Shift+l exec sh -c 'swaylock -f && systemctl suspend'
 bindsym $mod+Shift+p exec hyprpicker --render-inactive --autocopy
 bindsym $mod+Shift+w exec /home/tdynamos/.local/bin/random-wallpaper
 bindsym  --whole-window button8 exec playerctl play-pause

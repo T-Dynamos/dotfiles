@@ -232,6 +232,7 @@
         "format-full": "{capacity}% 󰂅",
         "format-time": "{H}h {m}m",
         "interval": 1,
+        "on-click": "python3 /home/tdynamos/.config/waybar/scripts/battery-charge-behaviour.py cycle && pkill -RTMIN+8 waybar",
         "states": {
             "good": 80,
             "warning": 30,

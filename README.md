@@ -33,6 +33,7 @@ All components—**Sway**, **Waybar**, **Kitty**, **Wofi**, **Swaylock**, **Sway
 - **Dynamic Background Transparency**: When the active workspace has no windows, the Waybar background is completely `transparent` so your wallpaper shines through. When a window is focused, it smoothly transitions to a solid `surface` background for maximum readability.
 - **3S PowerBank & Battery Telemetry**: Custom Bluetooth module reporting power draw (W) and energy used (Wh) with state-aware charging accents.
 - **Interactive Network Manager**: Click or right-click the Wi-Fi icon to launch `networkmanager_dmenu` for scanning and connecting to networks in a Material 3 popover.
+- **Battery Charge Behaviour Control (`custom/battery`)**: Click the battery indicator to cycle `/sys/class/power_supply/BAT0/charge_behaviour` through `auto`, `inhibit-charge`, and `force-discharge` with desktop notifications, 1-second updates, and a hover tooltip showing the active mode.
 
 ### Terminal: Kitty
 - Automatically includes `colors.conf` generated from the wallpaper.
@@ -100,7 +101,7 @@ yay -S woomer-sway   # Screen magnifier bound to Super + Shift + x
 chezmoi init --apply T-Dynamos
 ```
 
-Applying with Chezmoi automatically runs `run_onchange_before_install-packages.sh` to install any missing Arch packages (including `sway`, `waybar`, `kitty`, `fish`, `ollama-vulkan`, `go`, etc.), `materialyoucolor`, and `charmbracelet/crush`.
+Applying with Chezmoi automatically runs `run_onchange_before_install-packages.sh` to install any missing Arch packages (including `sway`, `waybar`, `kitty`, `fish`, `ollama-vulkan`, `go`, etc.), `materialyoucolor`, and `charmbracelet/crush`, and configures `/etc/udev/rules.d/99-battery-charge-behaviour.rules` (via `sudo`) so the `wheel` group can write to `/sys/class/power_supply/BAT0/charge_behaviour`.
 
 ---
 
@@ -221,7 +222,8 @@ git -C ~/.local/share/chezmoi push origin master
 │   ├── style.py             # Material You stylesheet generator
 │   ├── style.css            # Dynamic Waybar stylesheet
 │   └── scripts/
-│       └── powerbank.py     # 3S PowerBank telemetry monitor
+│       ├── battery-charge-behaviour.py  # Battery status & charge_behaviour mode cycler
+│       └── powerbank.py                 # 3S PowerBank telemetry monitor
 ├── gtk-3.0/
 │   ├── gtk.css              # Dynamic Thunar & GTK3 theming
 │   └── colors.css

@@ -353,7 +353,8 @@ window#waybar.hidden {{
   font-weight: 500;
 }}
 
-#quicklinks #battery {{
+#quicklinks #battery,
+#quicklinks #custom-battery {{
   padding-left: 9px;
   padding-right: 8px;
 }}
@@ -371,7 +372,9 @@ window#waybar.hidden {{
 }}
 
 #quicklinks #battery.charging,
-#quicklinks #battery.plugged {{
+#quicklinks #battery.plugged,
+#quicklinks #custom-battery.charging,
+#quicklinks #custom-battery.plugged {{
   color: {pal["green"]};
 }}
 

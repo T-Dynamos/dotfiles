@@ -158,3 +158,12 @@ auth sufficient pam_fprintd.so max-tries=1 timeout=5
 auth include login
 EOF
 fi
+
+# Allow wheel group to cycle battery charge_behaviour without sudo
+UDEV_BATTERY_RULE='/etc/udev/rules.d/99-battery-charge-behaviour.rules'
+UDEV_BATTERY_CONTENT='SUBSYSTEM=="power_supply", KERNEL=="BAT0", ACTION=="add|change", RUN+="/usr/bin/chgrp wheel /sys/class/power_supply/BAT0/charge_behaviour", RUN+="/usr/bin/chmod 0664 /sys/class/power_supply/BAT0/charge_behaviour"'
+if [ ! -f "$UDEV_BATTERY_RULE" ] || [ "$(cat "$UDEV_BATTERY_RULE")" != "$UDEV_BATTERY_CONTENT" ]; then
+  echo "$UDEV_BATTERY_CONTENT" | sudo tee "$UDEV_BATTERY_RULE" >/dev/null
+  sudo udevadm control --reload-rules
+  sudo udevadm trigger --subsystem-match=power_supply
+fi

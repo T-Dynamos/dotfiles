@@ -32,7 +32,7 @@
             "custom/brightness",
             "backlight",
             "custom/power-profile",
-            "battery"
+            "custom/battery"
         ]
     },
     "cpu":{
@@ -201,44 +201,13 @@
         "on-click-right": "python3 /home/tdynamos/.config/waybar/scripts/powerbank.py reset",
         "restart-interval": 5
     },
-    "battery": {
-        "format": "{capacity}% {icon}",
-        "format-icons": {
-            "charging": [
-                "󰢜",
-                "󰂆",
-                "󰂇",
-                "󰂈",
-                "󰢝",
-                "󰂉",
-                "󰢞",
-                "󰂊",
-                "󰂋",
-                "󰂅"
-            ],
-            "default": [
-                "󰁺",
-                "󰁻",
-                "󰁼",
-                "󰁽",
-                "󰁾",
-                "󰁿",
-                "󰂀",
-                "󰂁",
-                "󰂂",
-                "󰁹"
-            ]
-        },
-        "format-full": "{capacity}% 󰂅",
-        "format-time": "{H}h {m}m",
+    "custom/battery": {
+        "exec": "python3 /home/tdynamos/.config/waybar/scripts/battery-charge-behaviour.py",
+        "return-type": "json",
         "interval": 1,
-        "on-click": "python3 /home/tdynamos/.config/waybar/scripts/battery-charge-behaviour.py cycle && pkill -RTMIN+8 waybar",
-        "states": {
-            "good": 80,
-            "warning": 30,
-            "critical": 15
-        },
-        "tooltip": false
+        "signal": 7,
+        "on-click": "python3 /home/tdynamos/.config/waybar/scripts/battery-charge-behaviour.py cycle && pkill -RTMIN+7 waybar && pkill -RTMIN+8 waybar",
+        "tooltip": true
     },
     "sway/window": {
         "format": ""

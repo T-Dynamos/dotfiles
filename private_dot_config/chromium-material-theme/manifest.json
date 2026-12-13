@@ -9,79 +9,79 @@
     },
     "colors": {
       "frame": [
-        7,
-        14,
-        27
+        5,
+        17,
+        6
       ],
       "frame_inactive": [
-        7,
-        14,
-        27
+        5,
+        17,
+        6
       ],
       "frame_incognito": [
-        7,
-        14,
-        27
+        5,
+        17,
+        6
       ],
       "frame_incognito_inactive": [
-        7,
-        14,
-        27
+        5,
+        17,
+        6
       ],
       "toolbar": [
-        15,
-        25,
-        44
+        11,
+        29,
+        13
       ],
       "toolbar_text": [
-        220,
-        229,
-        255
-      ],
-      "tab_text": [
-        177,
-        201,
-        255
-      ],
-      "tab_background_text": [
-        158,
-        171,
+        207,
+        238,
         203
       ],
+      "tab_text": [
+        227,
+        255,
+        208
+      ],
+      "tab_background_text": [
+        149,
+        179,
+        147
+      ],
       "bookmark_text": [
-        220,
-        229,
-        255
+        207,
+        238,
+        203
       ],
       "ntp_background": [
-        7,
-        14,
-        27
+        5,
+        17,
+        6
       ],
       "ntp_text": [
-        220,
-        229,
-        255
+        207,
+        238,
+        203
       ],
       "ntp_link": [
-        177,
-        201,
-        255
+        227,
+        255,
+        208
       ],
       "button_background": [
-        15,
-        25,
-        44
+        11,
+        29,
+        13
       ],
       "omnibox_background": [
-        20,
-        31,
-        53
+        15,
+        36,
+        17
       ],
       "omnibox_text": [
-        220,
-        229,
-        255
+        207,
+        238,
+        203
       ]
     },
     "properties": {

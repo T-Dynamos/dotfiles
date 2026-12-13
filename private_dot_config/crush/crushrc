@@ -6,6 +6,7 @@
 provider add llamacpp \
   --name "llama.cpp" \
   --type llamacpp \
+  --api-key sk-local \
   --base-url "http://localhost:8080/v1" \
   --discover-models true
 

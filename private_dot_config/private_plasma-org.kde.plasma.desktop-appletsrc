@@ -4,26 +4,6 @@ RightButton;NoModifier=org.kde.contextmenu
 [ActionPlugins][1]
 RightButton;NoModifier=org.kde.contextmenu
 
-[Containments][1]
-ItemGeometries-1366x768=
-ItemGeometries-1920x1080=
-ItemGeometriesHorizontal=
-activityId=6914d599-3980-412c-99e1-2787550fb2c4
-formfactor=0
-immutability=1
-lastScreen=0
-location=0
-plugin=org.kde.plasma.folder
-wallpaperplugin=org.kde.image
-
-[Containments][1][ConfigDialog]
-DialogHeight=630
-DialogWidth=810
-
-[Containments][1][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/wallpapers/EndeavourOS/
-SlidePaths=/usr/share/wallpapers/
-
 [Containments][2]
 activityId=
 formfactor=2
@@ -89,7 +69,7 @@ plugin=org.kde.plasma.marginsseparator
 activityId=
 formfactor=0
 immutability=1
-lastScreen=-1
+lastScreen=0
 location=0
 plugin=org.kde.plasma.systemtray
 popupHeight=432
@@ -153,11 +133,15 @@ plugin=org.kde.plasma.mediacontroller
 
 [Containments][2][Applets][7][Applets][26]
 immutability=1
-plugin=org.kde.plasma.bluetooth
+plugin=org.kde.plasma.dwellclicker
 
 [Containments][2][Applets][7][Applets][27]
 immutability=1
 plugin=org.kde.plasma.brightness
+
+[Containments][2][Applets][7][Applets][28]
+immutability=1
+plugin=org.kde.plasma.bluetooth
 
 [Containments][2][Applets][7][Applets][8]
 immutability=1
@@ -168,25 +152,31 @@ immutability=1
 plugin=org.kde.plasma.clipboard
 
 [Containments][2][Applets][7][General]
-extraItems=org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.bluetooth,org.kde.kdeconnect,org.kde.plasma.manage-inputmethod,org.kde.plasma.cameraindicator,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.devicenotifier,org.kde.plasma.volume,org.kde.kscreen,org.kde.plasma.weather,org.kde.plasma.battery,org.kde.plasma.mediacontroller,org.kde.plasma.brightness,org.kde.plasma.networkmanagement,org.kde.plasma.notifications
-knownItems=org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.bluetooth,org.kde.kdeconnect,org.kde.plasma.manage-inputmethod,org.kde.plasma.cameraindicator,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.devicenotifier,org.kde.plasma.volume,org.kde.kscreen,org.kde.plasma.weather,org.kde.plasma.battery,org.kde.plasma.mediacontroller,org.kde.plasma.brightness,org.kde.plasma.networkmanagement,org.kde.plasma.notifications
+extraItems=org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.bluetooth,org.kde.kdeconnect,org.kde.plasma.manage-inputmethod,org.kde.plasma.cameraindicator,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.devicenotifier,org.kde.plasma.volume,org.kde.kscreen,org.kde.plasma.weather,org.kde.plasma.battery,org.kde.plasma.mediacontroller,org.kde.plasma.brightness,org.kde.plasma.networkmanagement,org.kde.plasma.notifications,org.kde.plasma.dwellclicker
+knownItems=org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.bluetooth,org.kde.kdeconnect,org.kde.plasma.manage-inputmethod,org.kde.plasma.cameraindicator,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.devicenotifier,org.kde.plasma.volume,org.kde.kscreen,org.kde.plasma.weather,org.kde.plasma.battery,org.kde.plasma.mediacontroller,org.kde.plasma.brightness,org.kde.plasma.networkmanagement,org.kde.plasma.notifications,org.kde.plasma.dwellclicker
 
 [Containments][2][General]
 AppletOrder=3;4;5;6;7;21;22;25
 
-[Containments][23]
-activityId=6914d599-3980-412c-99e1-2787550fb2c4
+[Containments][27]
+ItemGeometries-1536x960=
+ItemGeometriesHorizontal=
+activityId=1e2cd4fd-af9a-4f1b-bcbd-9412c15336db
 formfactor=0
 immutability=1
-lastScreen=1
+lastScreen=0
 location=0
 plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
 
-[Containments][23][ConfigDialog]
+[Containments][27][ConfigDialog]
 DialogHeight=630
 DialogWidth=810
 
+[Containments][27][Wallpaper][org.kde.image][General]
+Image=file:///home/tdynamos/Pictures/Wallpapers/wallhaven_6kd2kq_20261124_160237.jpg
+SlidePaths=/usr/share/wallpapers/
+
 [ScreenMapping]
-itemsOnDisabledScreens=
-screenMapping=
+itemsOnDisabledScreens=0,1e2cd4fd-af9a-4f1b-bcbd-9412c15336db,1,desktop:/TheDarkMod.desktop
+screenMapping=desktop:/TheDarkMod.desktop,0,1e2cd4fd-af9a-4f1b-bcbd-9412c15336db

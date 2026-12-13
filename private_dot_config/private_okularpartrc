@@ -1,6 +1,9 @@
 [Core Performance]
 MemoryLevel=Aggressive
 
+[Main View]
+ShowLeftPanel=false
+
 [PageView]
 PrimaryAnnotationToolBar=QuickAnnotationToolBar
 ShowScrollBars=false

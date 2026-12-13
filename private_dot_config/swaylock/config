@@ -3,7 +3,7 @@
 
 image=/home/tdynamos/.config/wallpaper
 scaling=fill
-color=0A0D1B
+color=051106
 
 font=JetBrainsMono Nerd Font
 font-size=16
@@ -13,28 +13,29 @@ indicator-thickness=9
 indicator-idle-visible
 
 # Inside indicator circle (semi-transparent surface)
-inside-color=0A0D1BD9
-inside-clear-color=191E36D9
-inside-ver-color=14182DD9
-inside-wrong-color=8A1632D9
+inside-color=051106D9
+inside-clear-color=0F2411D9
+inside-ver-color=0B1D0DD9
+inside-wrong-color=881F05D9
 
 # Outer ring
-ring-color=404664
-ring-clear-color=B1CCC4
-ring-ver-color=C6CFFF
-ring-wrong-color=FD6F85
+ring-color=344E35
+ring-clear-color=C9C3DC
+ring-ver-color=E3FFD0
+ring-wrong-color=FE7453
 
 # Keypress / backspace highlight
-key-hl-color=C6CFFF
-bs-hl-color=FD6F85
+key-hl-color=E3FFD0
+bs-hl-color=FE7453
 
 # Text inside ring
-text-color=E0E4FF
-text-clear-color=E0E4FF
-text-ver-color=C6CFFF
-text-wrong-color=FD6F85
+text-color=CFEECB
+text-clear-color=CFEECB
+text-ver-color=E3FFD0
+text-wrong-color=FE7453
 
 line-uses-inside
 separator-color=00000000
 grace=0
+ignore-empty-password
 show-failed-attempts

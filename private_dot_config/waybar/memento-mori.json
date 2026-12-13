@@ -1,10 +1,10 @@
 [
   {
-    "name": "memento-DP-1",
-    "output": "DP-1",
+    "name": "memento-eDP-1",
+    "output": "eDP-1",
     "layer": "bottom",
     "position": "top",
-    "margin-top": 513,
+    "margin-top": 453,
     "exclusive": false,
     "passthrough": true,
     "modules-center": [

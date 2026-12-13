@@ -3,7 +3,7 @@
 
 output * bg ~/.config/wallpaper fill
 
-client.focused          #A7CFFF #0E1A2C #DAE6FF #DFBECC #A7CFFF
-client.focused_inactive #122035 #070E1B #9CACCA #0E1A2C #122035
-client.unfocused        #0E1A2C #070E1B #9CACCA #0E1A2C #0E1A2C
-client.urgent           #FF716C #FF716C #490006 #FF716C #FF716C
+client.focused          #E3FFD0 #0B1D0D #CFEECB #C9C3DC #E3FFD0
+client.focused_inactive #0F2411 #051106 #95B393 #0B1D0D #0F2411
+client.unfocused        #0B1D0D #051106 #95B393 #0B1D0D #0B1D0D
+client.urgent           #FE7453 #FE7453 #450900 #FE7453 #FE7453

@@ -64,6 +64,12 @@ input type:touchpad {
     natural_scroll enabled
     middle_emulation enabled
     tap_button_map lrm
+    accel_profile adaptive
+}
+
+# Pointer configuration (enable pointer acceleration)
+input type:pointer {
+    accel_profile adaptive
 }
 
 ### Key bindings

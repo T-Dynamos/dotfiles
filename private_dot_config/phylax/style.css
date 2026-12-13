@@ -6,32 +6,32 @@
 /* Window */
 window.auth-window.background,
 window.auth-window {
-    background-color: #110B1A;
+    background-color: #051106;
     border-radius: 16px;
-    border: 1px solid #4F4260;
+    border: 1px solid #344E35;
 }
 
 .auth-container {
     padding: 18px 24px;
-    background-color: #110B1A;
+    background-color: #051106;
 }
 
 /* Typography */
 .auth-header {
-    color: #E5CEFF;
+    color: #E3FFD0;
     font-size: 16px;
     font-weight: bold;
     margin-bottom: 8px;
 }
 
 .auth-message {
-    color: #F0DFFF;
+    color: #CFEECB;
     font-size: 13px;
     margin-bottom: 12px;
 }
 
 .auth-retry {
-    color: #FD6F85;
+    color: #FE7453;
     font-size: 12px;
     margin-top: 4px;
 }
@@ -39,33 +39,33 @@ window.auth-window {
 /* Identity dropdown */
 dropdown.auth-identity > button.toggle {
     background: none;
-    background-color: #1E152A;
-    border: 1px solid #4F4260;
+    background-color: #0B1D0D;
+    border: 1px solid #344E35;
     border-radius: 10px;
-    color: #F0DFFF;
+    color: #CFEECB;
     padding: 6px 12px;
 }
 
 dropdown.auth-identity > button.toggle:hover {
-    background-color: #251B33;
+    background-color: #0F2411;
 }
 
 dropdown.auth-identity > popover.menu > contents,
 dropdown.auth-identity listview {
-    background-color: #1E152A;
-    border: 1px solid #4F4260;
+    background-color: #0B1D0D;
+    border: 1px solid #344E35;
     border-radius: 10px;
 }
 
 dropdown.auth-identity listview > row {
     padding: 6px 12px;
-    color: #F0DFFF;
+    color: #CFEECB;
 }
 
 dropdown.auth-identity listview > row:hover,
 dropdown.auth-identity listview > row:selected {
-    background-color: #DABDFE;
-    color: #4E376D;
+    background-color: #CAF5B1;
+    color: #3B5E2A;
 }
 
 dropdown.auth-identity listview > row:focus:not(:hover) {
@@ -76,15 +76,15 @@ dropdown.auth-identity listview > row:focus:not(:hover) {
 .auth-password,
 entry.auth-password {
     background-color: #000000;
-    border: 1px solid #4F4260;
+    border: 1px solid #344E35;
     border-radius: 10px;
-    color: #F0DFFF;
+    color: #CFEECB;
     padding: 8px 12px;
 }
 
 entry.auth-password:focus-within {
-    border-color: #E5CEFF;
-    outline-color: #E5CEFF;
+    border-color: #E3FFD0;
+    outline-color: #E3FFD0;
 }
 
 /* Buttons */
@@ -93,29 +93,29 @@ entry.auth-password:focus-within {
 }
 
 .auth-cancel {
-    background-color: #1E152A;
-    border: 1px solid #4F4260;
+    background-color: #0B1D0D;
+    border: 1px solid #344E35;
     border-radius: 10px;
-    color: #B5A4C8;
+    color: #95B393;
     padding: 6px 16px;
     font-weight: 500;
 }
 
 .auth-cancel:hover {
-    background-color: #251B33;
-    color: #F0DFFF;
+    background-color: #0F2411;
+    color: #CFEECB;
 }
 
 .auth-confirm {
-    background-color: #E5CEFF;
-    border: 1px solid #E5CEFF;
+    background-color: #E3FFD0;
+    border: 1px solid #E3FFD0;
     border-radius: 10px;
-    color: #574077;
+    color: #436632;
     padding: 6px 16px;
     font-weight: 600;
 }
 
 .auth-confirm:hover {
-    background-color: #DABDFE;
-    color: #4E376D;
+    background-color: #CAF5B1;
+    color: #3B5E2A;
 }

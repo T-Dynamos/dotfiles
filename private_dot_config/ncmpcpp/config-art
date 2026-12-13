@@ -35,7 +35,7 @@ visualizer_look 	   			= "▮▮"
 visualizer_spectrum_smooth_look = "yes"
 visualizer_spectrum_dft_size 	= 2
 visualizer_autoscale 			= "yes"
-visualizer_color 	   			= "75,111,146,252,251,108,144,150,157,187,254,146"
+visualizer_color 	   			= "73,115,157,151,145,252,140,141,140,176"
 
 ### Appearance ###
 user_interface 		  			= alternative
@@ -55,47 +55,47 @@ display_remaining_time 	 		= "no"
 
 ### Material Progress Bar (Smooth Modern Slider) ###
 progressbar_look 				= "━╸─"
-progressbar_color 				= "234"
-progressbar_elapsed_color   	= "147"
+progressbar_color 				= "233"
+progressbar_elapsed_color   	= "157"
 
 ### Alternative UI Header (Material UI Card + ASCII Frame) ###
-alternative_ui_separator_color 		  = "244"
-alternative_header_first_line_format  = "$b$(75)╭───$(end) $b$(147)󰎆 {%t}|{%f}$/b$(end) $(75)───╮$(end)"
-alternative_header_second_line_format = "$b$(75)╰───$(end) $(108)󰠃 {%a}$/b$(end) {$b$(244)• $/b$(end)$(193)󰀥 %b$/b$(end)} {$b$(244)• $/b$(end)$(75)󰃭 %y$/b$(end)} $(75)───╯$(end)"
+alternative_ui_separator_color 		  = "242"
+alternative_header_first_line_format  = "$b$(73)╭───$(end) $b$(157)󰎆 {%t}|{%f}$/b$(end) $(73)───╮$(end)"
+alternative_header_second_line_format = "$b$(73)╰───$(end) $(252)󰠃 {%a}$/b$(end) {$b$(242)• $/b$(end)$(141)󰀥 %b$/b$(end)} {$b$(242)• $/b$(end)$(73)󰃭 %y$/b$(end)} $(73)───╯$(end)"
 
 ### Song List & Columns ###
-song_status_format		 = "$b$(75)󰐊 $(147)%t$/b$(end) $(244)•$(end) $(108)%a$(end) {$(244)•$(end) $(193)%b$(end)}"
-song_columns_list_format = "(4)[244]{n} (42)[147]{t} (26)[108]{a} (20)[193]{b} (6)[75]{lr}"
-song_list_format 		 = " $8%n$9 $(244)│$(end) $(147)%t$(end) $(244)│$(end) $(108)%a$(end) $R$(244)│$(end) $(75)%l$(end) "
+song_status_format		 = "$b$(73)󰐊 $(157)%t$/b$(end) $(242)•$(end) $(252)%a$(end) {$(242)•$(end) $(141)%b$(end)}"
+song_columns_list_format = "(4)[242]{n} (42)[157]{t} (26)[252]{a} (20)[141]{b} (6)[73]{lr}"
+song_list_format 		 = " $8%n$9 $(242)│$(end) $(157)%t$(end) $(242)│$(end) $(252)%a$(end) $R$(242)│$(end) $(73)%l$(end) "
 song_library_format 	 = {{%a - %t} (%b)}|{%f}
 
 ### Material UI Prefixes & Selection ###
-now_playing_prefix 					= "$b$(75)󰐊 $(147)"
+now_playing_prefix 					= "$b$(73)󰐊 $(157)"
 now_playing_suffix 					= "$/b$(end)"
-current_item_prefix 				= "$(147)$r "
+current_item_prefix 				= "$(157)$r "
 current_item_suffix 				= "$/r$(end)"
-current_item_inactive_column_prefix = "$(244)"
+current_item_inactive_column_prefix = "$(242)"
 current_item_inactive_column_suffix = "$/r$(end)"
-selected_item_prefix 				= "$b$(75)✔ $9"
+selected_item_prefix 				= "$b$(73)✔ $9"
 selected_item_suffix 				= "$/b$(end)"
-modified_item_prefix 				= "$b$(193)● $9"
-browser_playlist_prefix 			= "$b$(75)󰲸 $9"
+modified_item_prefix 				= "$b$(141)● $9"
+browser_playlist_prefix 			= "$b$(73)󰲸 $9"
 
 ### Material Colors ###
 colors_enabled 			= "yes"
-header_window_color 	= "147"
-volume_color 			= "75"
-state_line_color 		= "244"
-state_flags_color 		= "108"
-player_state_color 		= "75"
-statusbar_color 		= "183"
-statusbar_time_color 	= "75"
-main_window_color 		= "183"
-color1 					= "183"
-color2 					= "147"
-empty_tag_color 		= "244"
-window_border_color 	= "244"
-active_window_border 	= "147"
+header_window_color 	= "157"
+volume_color 			= "73"
+state_line_color 		= "242"
+state_flags_color 		= "252"
+player_state_color 		= "73"
+statusbar_color 		= "151"
+statusbar_time_color 	= "73"
+main_window_color 		= "151"
+color1 					= "151"
+color2 					= "157"
+empty_tag_color 		= "242"
+window_border_color 	= "242"
+active_window_border 	= "157"
 
 ### Layout ###
 startup_screen = visualizer

@@ -8,3 +8,8 @@ alias clear='printf "\e[H\e[3J"'
 zoxide init fish | source
 alias cd="z"
 alias feh="swayimg"
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/home/tdynamos/.local/bin" $PATH
+set -gx PATH "/home/tdynamos/.npm/bin" $PATH

@@ -19,6 +19,7 @@
         "orientation": "horizontal",
         "modules": [
             "cpu",
+            "custom/gpu",
             "temperature",
             "memory"
         ]
@@ -39,6 +40,12 @@
       "interval": 1,
       "format":"{usage}% {icon}",
       "format-icons":["󰾆","󰾅","󰓅"]
+    },
+    "custom/gpu": {
+      "interval": 1,
+      "exec": "cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -n1",
+      "format": "{}% 󰢮",
+      "tooltip": false
     },
     "temperature": {
       "interval": 1,

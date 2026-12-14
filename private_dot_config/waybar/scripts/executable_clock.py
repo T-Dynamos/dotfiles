@@ -46,14 +46,14 @@ def format_month_lines(year: int, month: int, highlight_day: int | None = None) 
 
 
 def build_three_month_tooltip(now: datetime) -> str:
-    """Build a 3-column Pango <tt> calendar for prev, current, and next month."""
-    prev_y, prev_m = shift_month(now.year, now.month, -1)
-    next_y, next_m = shift_month(now.year, now.month, 1)
+    """Build a 3-column Pango <tt> calendar for the current and next 2 months."""
+    m1_y, m1_m = shift_month(now.year, now.month, 1)
+    m2_y, m2_m = shift_month(now.year, now.month, 2)
 
     cols = [
-        format_month_lines(prev_y, prev_m),
         format_month_lines(now.year, now.month, highlight_day=now.day),
-        format_month_lines(next_y, next_m),
+        format_month_lines(m1_y, m1_m),
+        format_month_lines(m2_y, m2_m),
     ]
     rows = ["   ".join(row) for row in zip(*cols)]
     return "<tt>" + "\n".join(rows) + "</tt>"

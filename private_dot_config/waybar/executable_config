@@ -43,8 +43,9 @@
     },
     "custom/gpu": {
       "interval": 1,
-      "exec": "cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -n1",
-      "format": "{}% 󰢮",
+      "exec": "v=$(cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -n1); [ -n \"$v\" ] && [ \"$v\" -gt 10 ] && printf '%s%% 󰢮\\n' \"$v\"",
+      "format": "{}",
+      "hide-empty-text": true,
       "tooltip": false
     },
     "temperature": {

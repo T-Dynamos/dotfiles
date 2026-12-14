@@ -9,7 +9,7 @@
         "sway/window",
         "sway/mode",
         "group/player",
-        "clock"
+        "custom/clock"
     ],
     "modules-right": [
         "group/quicklinks",
@@ -146,11 +146,13 @@
     "tray": {
         "spacing": 10
     },
-    "clock": {
+    "custom/clock": {
         "interval": 1,
-        "tooltip-format": "<tt>{calendar}</tt>",
-        "format": "{:%a %d %b, %I:%M %p} ",
-        "format-alt": "{:%a, %d %b %Y, %I:%M:%S %p} "
+        "signal": 10,
+        "return-type": "json",
+        "exec": "python3 /home/tdynamos/.config/waybar/scripts/clock.py",
+        "on-click": "python3 /home/tdynamos/.config/waybar/scripts/clock.py toggle && pkill -RTMIN+10 waybar",
+        "tooltip": true
     },
     "network#name": {
         "format-wifi" : "{essid}",

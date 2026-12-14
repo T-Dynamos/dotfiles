@@ -208,7 +208,8 @@ window#waybar.hidden {{
 /* ==========================================================
    CENTER (Clock, Mode & MPRIS Capsule)
    ========================================================== */
-#clock {{
+#clock,
+#custom-clock {{
   margin: 10px 4px;
   padding: 4px 17px;
   color: {pal["on_surface"]};

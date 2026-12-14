@@ -143,13 +143,13 @@ window#waybar.hidden {{
 }}
 
 #hardware #custom-gpu {{
-  padding-left: 8px;
+  padding-left: 9px;
   padding-right: 9px;
 }}
 
 #hardware #temperature {{
-  padding-left: 8px;
-  padding-right: 6px;
+  padding-left: 9px;
+  padding-right: 9px;
 }}
 
 #hardware #memory {{
@@ -319,7 +319,7 @@ window#waybar.hidden {{
 
 #quicklinks #network.name {{
   padding-left: 8px;
-  padding-right: 5px;
+  padding-right: 6px;
 }}
 
 #quicklinks #network:not(.name) {{
@@ -339,7 +339,7 @@ window#waybar.hidden {{
 }}
 
 #quicklinks #custom-brightness {{
-  padding: 0 7px;
+  padding: 0 9px;
 }}
 
 #quicklinks #custom-brightness.empty {{
@@ -348,13 +348,13 @@ window#waybar.hidden {{
 }}
 
 #quicklinks #backlight {{
-  padding-left: 7px;
-  padding-right: 7px;
+  padding-left: 9px;
+  padding-right: 9px;
 }}
 
 #quicklinks #custom-power-profile {{
   padding-left: 9px;
-  padding-right: 9px;
+  padding-right: 10px;
   font-weight: 500;
 }}
 

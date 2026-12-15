@@ -66,9 +66,14 @@ window#waybar.hidden {{
   padding-right: 9px;
 }}
 
+#hardware #custom-gpu {{
+  padding-left: 9px;
+  padding-right: 9px;
+}}
+
 #hardware #temperature {{
-  padding-left: 8px;
-  padding-right: 6px;
+  padding-left: 9px;
+  padding-right: 9px;
 }}
 
 #hardware #memory {{
@@ -127,7 +132,8 @@ window#waybar.hidden {{
 /* ==========================================================
    CENTER (Clock, Mode & MPRIS Capsule)
    ========================================================== */
-#clock {{
+#clock,
+#custom-clock {{
   margin: 10px 4px;
   padding: 4px 17px;
   color: {pal["on_surface"]};
@@ -238,7 +244,7 @@ window#waybar.hidden {{
 
 #quicklinks #network.name {{
   padding-left: 8px;
-  padding-right: 5px;
+  padding-right: 6px;
 }}
 
 #quicklinks #network:not(.name) {{
@@ -258,7 +264,7 @@ window#waybar.hidden {{
 }}
 
 #quicklinks #custom-brightness {{
-  padding: 0 7px;
+  padding: 0 9px;
 }}
 
 #quicklinks #custom-brightness.empty {{
@@ -267,17 +273,18 @@ window#waybar.hidden {{
 }}
 
 #quicklinks #backlight {{
-  padding-left: 7px;
-  padding-right: 7px;
+  padding-left: 9px;
+  padding-right: 9px;
 }}
 
 #quicklinks #custom-power-profile {{
   padding-left: 9px;
-  padding-right: 9px;
+  padding-right: 10px;
   font-weight: 500;
 }}
 
-#quicklinks #battery {{
+#quicklinks #battery,
+#quicklinks #custom-battery {{
   padding-left: 9px;
   padding-right: 8px;
 }}
@@ -295,7 +302,9 @@ window#waybar.hidden {{
 }}
 
 #quicklinks #battery.charging,
-#quicklinks #battery.plugged {{
+#quicklinks #battery.plugged,
+#quicklinks #custom-battery.charging,
+#quicklinks #custom-battery.plugged {{
   color: {pal["green"]};
 }}
 

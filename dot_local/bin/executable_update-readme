@@ -79,7 +79,7 @@ def capture_screenshot(workspace_num: int):
         full_h = rect["height"]
 
         proc = subprocess.Popen(
-            ["kitty", "--class", "readme_btop", "-e", "btop"],
+            ["kitty", "--class", "readme_btop", "-o", "font_size=9", "-e", "btop"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )

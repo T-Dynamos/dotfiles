@@ -79,7 +79,7 @@ def build_tree(paths, prefix_label):
 
 
 def generate_tracked_tree():
-    res = run(["chezmoi", "managed"])
+    res = run(["chezmoi", "managed", "--include=files,symlinks"])
     config_paths = []
     bin_paths = []
     for line in res.stdout.splitlines():

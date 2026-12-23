@@ -14,7 +14,7 @@ from pathlib import Path
 
 CHEZMOI_DIR = Path.home() / ".local" / "share" / "chezmoi"
 README_PATH = CHEZMOI_DIR / "README.md"
-SCREENSHOT_REL = Path("assets") / "screenshot.png"
+SCREENSHOT_REL = Path("assets") / "screenshot.webp"
 SCREENSHOT_PATH = CHEZMOI_DIR / SCREENSHOT_REL
 
 
@@ -97,8 +97,17 @@ def capture_screenshot(workspace_num: int):
             ])
             time.sleep(1.1)
 
-        run(["grim", str(SCREENSHOT_PATH)])
-        print(f"Captured screenshot -> {SCREENSHOT_PATH}")
+        tmp_png = SCREENSHOT_PATH.with_suffix(".tmp.png")
+        run(["grim", str(tmp_png)])
+        from PIL import Image
+        with Image.open(tmp_png) as img:
+            max_w = 1280
+            if img.width > max_w:
+                new_h = int(img.height * (max_w / img.width))
+                img = img.resize((max_w, new_h), Image.Resampling.LANCZOS)
+            img.save(SCREENSHOT_PATH, format="WEBP", quality=82, method=6)
+        tmp_png.unlink(missing_ok=True)
+        print(f"Captured & optimized screenshot -> {SCREENSHOT_PATH}")
     finally:
         if con_id:
             run(["swaymsg", f"[con_id={con_id}] kill"], check=False)
@@ -196,7 +205,7 @@ def update_readme():
     # 1. Replace existing screenshot image (GitHub attachment <img> or local markdown image)
     img_line = f"![Desktop Screenshot]({SCREENSHOT_REL.as_posix()})"
     img_pattern = re.compile(
-        r'(<img\b[^>]*>|\!\[[^\]]*\]\(assets/screenshot\.png\))',
+        r'(<img\b[^>]*>|\!\[[^\]]*\]\(assets/screenshot\.(?:png|webp)\))',
         re.MULTILINE,
     )
     if img_pattern.search(text):

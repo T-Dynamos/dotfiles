@@ -388,19 +388,6 @@ def restart_waybars():
 
     # Launch main waybar
     subprocess.Popen(["waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    time.sleep(0.2)
-
-    # Launch memento-mori desktop widget
-    launch_script = WAYBAR_DIR / "scripts" / "launch-memento.sh"
-    if launch_script.is_file():
-        subprocess.Popen([str(launch_script), "--once"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    else:
-        subprocess.Popen(
-            ["waybar", "-c", str(WAYBAR_DIR / "memento-mori.json"), "-s", str(WAYBAR_DIR / "memento-mori.css")],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True
-        )
 
 
 def update_memento_mori(pal):

@@ -206,39 +206,25 @@ bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
 bindsym $mod+shift+s mode "󰹑  [ S | W | R ]"
 bindsym Print mode "󰹑  [ S | W | R ]"
 
-# Recording indicator modes
-mode "󰑊 REC · Mute" {
-    bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
-}
-
-mode "󰑊 REC · Sys" {
-    bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
-}
-
-mode "󰑊 REC · Mic+Sys" {
-    bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
-}
-
-
 # Audio selection
 mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None" {
 
     # No audio
-    bindsym n mode "󰑊 REC · Mute", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+    bindsym n mode "default", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && (gpu-screen-recorder -w "$region" -c mp4 -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4" & sleep 0.1 && pkill -RTMIN+12 waybar)'
 
     # Output audio
-    bindsym o mode "󰑊 REC · Sys", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+    bindsym o mode "default", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && (gpu-screen-recorder -w "$region" -c mp4 -a default_output -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4" & sleep 0.1 && pkill -RTMIN+12 waybar)'
 
     # Input + output audio
-    bindsym y mode "󰑊 REC · Mic+Sys", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a "default_output|default_input" -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+    bindsym y mode "default", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && (gpu-screen-recorder -w "$region" -c mp4 -a "default_output|default_input" -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4" & sleep 0.1 && pkill -RTMIN+12 waybar)'
 
     # Cancel
     bindsym Escape mode "default"
 }
 
 
-# Start recording
-bindsym $mod+shift+r mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None"
+# Start or stop recording
+bindsym $mod+shift+r exec sh -c 'if pgrep -f "^gpu-screen-recorder" >/dev/null; then pkill -SIGINT -f "^gpu-screen-recorder" && sleep 0.2 && pkill -RTMIN+12 waybar; else swaymsg mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None"; fi'
 
 bar {
     position top

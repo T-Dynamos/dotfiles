@@ -8,6 +8,7 @@
     "modules-center": [
         "sway/window",
         "sway/mode",
+        "custom/recording",
         "group/player",
         "custom/clock"
     ],
@@ -234,6 +235,15 @@
     "sway/mode": {
       "format": "{}",
       "max-length": 100
+    },
+    "custom/recording": {
+        "interval": 1,
+        "signal": 12,
+        "exec": "sh -c 'cmd=$(pgrep -af \"^gpu-screen-recorder\" | head -n1); [ -z \"$cmd\" ] && exit 0; case \"$cmd\" in *\"default_input\"*) echo \"󰑊 REC · Mic+Sys\";; *\"default_output\"*) echo \"󰑊 REC · Sys\";; *) echo \"󰑊 REC · Mute\";; esac'",
+        "format": "{}",
+        "hide-empty-text": true,
+        "on-click": "pkill -SIGINT -f '^gpu-screen-recorder' && sleep 0.2 && pkill -RTMIN+12 waybar",
+        "tooltip-format": "Screen recording active (click or Super+Shift+R to stop)"
     },
     "backlight": {
         "format": "{percent}% {icon}",

@@ -198,7 +198,8 @@ window#waybar.hidden {
   color: #A0CAFD;
 }
 
-#mode {
+#mode,
+#custom-recording {
   border-radius: 16px;
   margin: 10px 4px;
   padding: 4px 12px;
@@ -206,6 +207,12 @@ window#waybar.hidden {
   background-color: #0A1B2B;
   border: 1px solid #FF716C;
   font-weight: 600;
+}
+
+#custom-recording.empty {
+  padding: 0;
+  margin: 0;
+  border: none;
 }
 
 /* ==========================================================

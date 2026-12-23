@@ -286,7 +286,8 @@ window#waybar.hidden {{
   color: {pal["primary"]};
 }}
 
-#mode {{
+#mode,
+#custom-recording {{
   border-radius: 16px;
   margin: 10px 4px;
   padding: 4px 12px;
@@ -294,6 +295,12 @@ window#waybar.hidden {{
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["error"]};
   font-weight: 600;
+}}
+
+#custom-recording.empty {{
+  padding: 0;
+  margin: 0;
+  border: none;
 }}
 
 /* ==========================================================

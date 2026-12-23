@@ -10,9 +10,9 @@ import sys
 
 ORDER = ["power-saver", "balanced", "performance"]
 ICONS = {
-    "power-saver": "",
-    "balanced": "",
-    "performance": "",
+    "power-saver": "<span color='#52DF9A'></span>",
+    "balanced": "<span color='#63D3FF'></span>",
+    "performance": "<span color='#FF716C'></span>",
 }
 
 

@@ -36,18 +36,74 @@ def get_focused_workspace():
     return None
 
 
+def get_workspace_rect(workspace_num: int):
+    res = run(["swaymsg", "-t", "get_workspaces"])
+    for ws in json.loads(res.stdout):
+        if ws.get("num") == workspace_num or ws.get("name") == str(workspace_num):
+            return ws.get("rect")
+    return None
+
+
+def find_window_by_app_id(app_id: str):
+    res = run(["swaymsg", "-t", "get_tree"])
+    tree = json.loads(res.stdout)
+
+    def walk(node):
+        if node.get("app_id") == app_id:
+            return node.get("id")
+        for child in node.get("nodes", []) + node.get("floating_nodes", []):
+            found = walk(child)
+            if found:
+                return found
+        return None
+
+    return walk(tree)
+
+
 def capture_screenshot(workspace_num: int):
     orig_ws = get_focused_workspace()
     SCREENSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
     switched = False
+    proc = None
+    con_id = None
     try:
         if orig_ws != str(workspace_num):
             run(["swaymsg", "workspace", "number", str(workspace_num)])
             switched = True
-            time.sleep(0.45)
+            time.sleep(0.35)
+
+        rect = get_workspace_rect(workspace_num) or {"x": 0, "y": 48, "width": 1536, "height": 912}
+        half_w = rect["width"] // 2
+        right_x = rect["x"] + half_w
+        top_y = rect["y"]
+        full_h = rect["height"]
+
+        proc = subprocess.Popen(
+            ["kitty", "--class", "readme_btop", "-e", "btop"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+        for _ in range(30):
+            con_id = find_window_by_app_id("readme_btop")
+            if con_id:
+                break
+            time.sleep(0.1)
+
+        if con_id:
+            run([
+                "swaymsg",
+                f"[con_id={con_id}] floating enable, border none, resize set {half_w} {full_h}, move position {right_x} {top_y}",
+            ])
+            time.sleep(1.1)
+
         run(["grim", str(SCREENSHOT_PATH)])
         print(f"Captured screenshot -> {SCREENSHOT_PATH}")
     finally:
+        if con_id:
+            run(["swaymsg", f"[con_id={con_id}] kill"], check=False)
+        elif proc and proc.poll() is None:
+            proc.terminate()
         if switched and orig_ws:
             run(["swaymsg", "workspace", orig_ws], check=False)
 

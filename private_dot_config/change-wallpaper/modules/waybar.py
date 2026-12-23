@@ -236,14 +236,6 @@ window#waybar.hidden {{
    -> custom-brightness -> backlight -> custom-battery-time
    -> power-profiles-daemon -> battery
    ========================================================== */
-#net {{
-  background-color: {pal["surface_container"]};
-  border: 1px solid {pal["outline_variant"]};
-  border-radius: 12px;
-  margin: 10px 4px;
-  padding: 4px 8px;
-}}
-
 #quicklinks {{
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
@@ -253,7 +245,6 @@ window#waybar.hidden {{
   padding: 4px 8px;
 }}
 
-#net *,
 #quicklinks * {{
   background: transparent;
   border: none;
@@ -263,20 +254,20 @@ window#waybar.hidden {{
   font-weight: 500;
 }}
 
-#net #network.name {{
+#quicklinks #network.name {{
   padding-left: 8px;
   padding-right: 6px;
 }}
 
-#net #network:not(.name) {{
+#quicklinks #network:not(.name) {{
   padding-left: 6px;
-  padding-right: 8px;
+  padding-right: 9px;
 }}
 
-#net #network.disconnected,
-#net #network.ethernet {{
+#quicklinks #network.disconnected,
+#quicklinks #network.ethernet {{
   padding-left: 8px;
-  padding-right: 8px;
+  padding-right: 9px;
 }}
 
 #quicklinks #pulseaudio {{

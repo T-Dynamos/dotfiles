@@ -14,7 +14,6 @@
     ],
     "modules-right": [
         "tray",
-        "group/net",
         "group/quicklinks"
     ],
     "group/hardware": {
@@ -26,16 +25,11 @@
             "memory"
         ]
     },
-    "group/net": {
-        "orientation": "horizontal",
-        "modules": [
-            "network#name",
-            "network"
-        ]
-    },
     "group/quicklinks": {
         "orientation": "horizontal",
         "modules": [
+            "network#name",
+            "network",
             "pulseaudio",
             "custom/mic",
             "custom/brightness",

@@ -27,9 +27,10 @@ All components—**Sway**, **Waybar**, **Kitty**, **Wofi**, **Swaylock**, **Sway
 - **Interactive MPRIS Media Capsule**: Center-positioned media controller with dedicated clickable Previous (`󰒮`), Play/Pause (`󰐊`/`󰏤`), and Next (`󰒭`) buttons seamlessly connected into a single pill, auto-hidden when stopped.
 - **Desktop Memento Mori Countdown Widget**: Centered ambient desktop widget (`layer: "bottom"`, `exclusive: false`) displaying remaining lifespan in weeks, days, and hours based on birth date (21 April 2007, 04:00 AM) and an 80-year horizon.
 - **Connected Pill Capsules**:
-  - **Left Cluster**: `cpu` → `temperature` → `memory` → `custom-spacing-left` connected seamlessly into one capsule with smooth rounded ends.
-  - **Right Cluster**: `custom-spacing-right` → `network` → `pulseaudio` → `brightness` → `fan` → `powerbank` → `battery` connected into one capsule.
-  - **Center**: MPRIS player capsule and elevated clock pill.
+  - **Left Cluster**: `cpu` → `custom/gpu` → `temperature` → `memory` connected seamlessly into one capsule with smooth rounded ends.
+  - **Right Cluster**: `network` → `pulseaudio` → `custom/mic` → `custom/brightness` → `backlight` → `custom/power-profile` → `custom/battery` connected into one capsule.
+  - **Center**: MPRIS player capsule, elevated clock pill, and coral-red `custom/recording` indicator when screen recording is active (click to stop).
+- **Instant Muted Mic Indicator (`custom/mic`)**: Event-driven via `pactl subscribe`; shows `󰍭` next to the volume icon only when the default microphone is muted (click to unmute).
 - **Dynamic Background Transparency**: When the active workspace has no windows, the Waybar background is completely `transparent` so your wallpaper shines through. When a window is focused, it smoothly transitions to a solid `surface` background for maximum readability.
 - **3S PowerBank & Battery Telemetry**: Custom Bluetooth module reporting power draw (W) and energy used (Wh) with state-aware charging accents.
 - **Interactive Network Manager**: Click or right-click the Wi-Fi icon to launch `networkmanager_dmenu` for scanning and connecting to networks in a Material 3 popover.
@@ -144,8 +145,10 @@ change-wallpaper --watch
 | `Super + Shift + p` | Pick color on screen (**Hyprpicker**) |
 | `Super + 1-9` | Switch to Workspace 1-9 |
 | `Super + Shift + 1-9` | Move container to Workspace 1-9 |
-| `Super + Shift + s` | Screenshot menu (`screen` / `window` / `region`) |
-| `Super + Shift + r` | Screen recording with audio |
+| `Super + Shift + s` / `Print` | Screenshot menu (`screen` / `window` / `region`) |
+| `Super + Shift + r` | Start/stop screen recording (`gpu-screen-recorder`: `[y]` Mic+Sys, `[o]` Sys, `[n]` None) |
+| `F4` (`XF86AudioMicMute`) | Toggle default microphone mute |
+| `F9` / `F10` / `F11` (ThinkPad keys) | Media Play/Pause (`F9`), Next (`F10`), Previous (`F11`) via `playerctl` |
 | `Super + Shift + x` | Screen magnifier (**Woomer**) |
 | `Super + Shift + c` | Reload Sway configuration |
 | `Super + Shift + e` | Exit Sway session |

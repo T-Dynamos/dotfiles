@@ -21,36 +21,63 @@ HISTORY_FILE = Path.home() / ".config" / "wallpaper_history.json"
 KEY_FILE = Path.home() / ".config" / "unsplash_key"
 CHANGE_WALLPAPER = Path.home() / ".local" / "bin" / "change-wallpaper"
 
-# Categories majorly focused on space, landscapes, and night scenes
-CATEGORIES = [
-    # Space & Cosmic
-    "space",
-    "deep space",
-    "galaxy",
-    "nebula",
-    "milky way",
-    "astrophotography",
-    "cosmos",
-    "starry sky",
-    "stars night",
-
-    # Night Scenes & Astrolandscapes
-    "night landscape",
-    "night sky mountains",
-    "aurora borealis",
-    "northern lights",
-    "night mountains",
-    "night forest",
-    "starry night",
-    "dark landscape",
-    "moonlight landscape",
-
-    # Landscapes
-    "landscape photography",
-    "mountain landscape",
-    "nature landscape",
-    "scenic landscape"
+# Weighted category groups: heavily favor landscapes (~70%), then night scenes (~20%) and space (~10%)
+CATEGORY_GROUPS = [
+    (
+        70,
+        [
+            "landscape photography",
+            "mountain landscape",
+            "nature landscape",
+            "scenic landscape",
+            "alpine lake",
+            "mountain valley",
+            "forest mist",
+            "coastal cliffs",
+            "sunset landscape",
+            "fjord landscape",
+            "waterfall nature",
+            "autumn forest",
+            "meadow hills",
+            "desert dunes",
+            "aerial landscape",
+        ],
+    ),
+    (
+        20,
+        [
+            "night landscape",
+            "night sky mountains",
+            "aurora borealis",
+            "northern lights",
+            "night mountains",
+            "night forest",
+            "starry night",
+            "dark landscape",
+            "moonlight landscape",
+        ],
+    ),
+    (
+        10,
+        [
+            "space",
+            "deep space",
+            "galaxy",
+            "nebula",
+            "milky way",
+            "astrophotography",
+            "cosmos",
+            "starry sky",
+            "stars night",
+        ],
+    ),
 ]
+
+
+def pick_category():
+    weights = [w for w, _ in CATEGORY_GROUPS]
+    group = random.choices(CATEGORY_GROUPS, weights=weights, k=1)[0][1]
+    return random.choice(group)
 
 
 def send_notify(title, message, icon="preferences-desktop-wallpaper", urgency="normal"):
@@ -221,7 +248,7 @@ def save_history(entry):
 
 
 def main():
-    category = random.choice(CATEGORIES)
+    category = pick_category()
     print(f"Finding random wallpaper (Category: {category})...")
 
     # Send immediate notification as requested by user

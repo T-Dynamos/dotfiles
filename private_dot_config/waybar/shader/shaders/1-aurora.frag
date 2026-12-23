@@ -52,37 +52,37 @@ void main() {
     float inten = clamp(pow(max(u_energy, 0.0001), 0.52) * 1.2 + bass * 0.35, 0.0, 1.0);
 
     /* Strict edge containment so glow never spills into a sharp border line */
-    float v_env = smoothstep(0.02, 0.30, uv.y) * smoothstep(0.98, 0.70, uv.y);
-    float h_env = smoothstep(0.0, 0.03, uv.x) * smoothstep(1.0, 0.97, uv.x);
+    float v_env = smoothstep(0.0, 0.16, uv.y) * smoothstep(1.0, 0.84, uv.y);
+    float h_env = smoothstep(0.0, 0.02, uv.x) * smoothstep(1.0, 0.98, uv.x);
     float mask = v_env * h_env;
 
     /* Domain-warped organic plasma / aurora FBM */
     vec2 q = vec2(
-        fbm(vec2(p.x * 1.4 + t * 0.45, p.y * 0.9 - t * 0.25)),
-        fbm(vec2(p.x * 1.7 - t * 0.35 + 4.2, p.y * 1.1 + t * 0.30))
+        fbm(vec2(p.x * 1.4 + t * 0.55, p.y * 0.9 - t * 0.30)),
+        fbm(vec2(p.x * 1.7 - t * 0.45 + 4.2, p.y * 1.1 + t * 0.35))
     );
-    float n = fbm(vec2(p.x * 1.9 + q.x * (1.4 + bass * 1.8) + t * 0.3,
-                       p.y * 1.2 + q.y * (1.2 + mid * 1.5)));
+    float n = fbm(vec2(p.x * 1.9 + q.x * (1.6 + bass * 2.0) + t * 0.35,
+                       p.y * 1.2 + q.y * (1.4 + mid * 1.8)));
 
     /* Dual counter-flowing ribbons warped by noise */
-    float w1 = 0.50 + (0.16 + 0.12 * bass) * sin(p.x * 2.0 + t * 1.1 + q.x * 2.6);
-    float w2 = 0.50 + (0.14 + 0.12 * mid)  * cos(p.x * 2.8 - t * 0.9 + q.y * 2.8);
-    float r1 = exp(-pow(uv.y - w1, 2.0) * (14.0 - 6.0 * bass));
-    float r2 = exp(-pow(uv.y - w2, 2.0) * (16.0 - 6.0 * mid));
+    float w1 = 0.50 + (0.18 + 0.14 * bass) * sin(p.x * 2.0 + t * 1.25 + q.x * 2.8);
+    float w2 = 0.50 + (0.16 + 0.14 * mid)  * cos(p.x * 2.8 - t * 1.05 + q.y * 3.0);
+    float r1 = exp(-pow(uv.y - w1, 2.0) * (10.0 - 5.0 * bass));
+    float r2 = exp(-pow(uv.y - w2, 2.0) * (12.0 - 5.0 * mid));
 
-    float plasma = clamp((r1 + r2 * 0.85) * (0.55 + 0.95 * n), 0.0, 1.35);
-    float core = smoothstep(0.55, 1.15, plasma);
+    float plasma = clamp((r1 + r2 * 0.90) * (0.75 + 1.15 * n) + 0.35 * n * inten, 0.0, 1.5);
+    float core = smoothstep(0.50, 1.15, plasma);
 
     /* Cinematic color grading: Material You gradient + hot anamorphic core */
-    vec3 col_mix = mix(u_col1, u_col2, clamp(q.x * 0.85 + 0.25 * sin(p.x - t * 0.4), 0.0, 1.0));
-    vec3 hot_col = mix(col_mix, vec3(0.95, 0.97, 1.0), core * (0.35 + 0.40 * bass));
+    vec3 col_mix = mix(u_col1, u_col2, clamp(q.x * 0.9 + 0.3 * sin(p.x - t * 0.5), 0.0, 1.0));
+    vec3 hot_col = mix(col_mix, vec3(0.96, 0.98, 1.0), core * (0.45 + 0.45 * bass));
 
-    /* Subtle cinematic film grain / static noise reactive to highs */
-    float grain = (hash(gl_FragCoord.xy + vec2(t * 37.0, t * 19.0)) - 0.5) * (0.045 + 0.065 * high);
+    /* Cinematic film grain / static noise reactive to highs */
+    float grain = (hash(gl_FragCoord.xy + vec2(t * 37.0, t * 19.0)) - 0.5) * (0.07 + 0.10 * high);
 
-    float glow = plasma * mask * (0.35 + 0.75 * inten);
-    vec3 out_col = mix(u_bg, hot_col, clamp(glow, 0.0, 0.92));
-    out_col += grain * (0.25 + 0.75 * mask * inten);
+    float glow = plasma * mask * (0.55 + 0.95 * inten);
+    vec3 out_col = mix(u_bg, hot_col, clamp(glow, 0.0, 0.96));
+    out_col += grain * (0.30 + 0.70 * mask * inten);
 
     gl_FragColor = vec4(clamp(out_col, 0.0, 1.0), 1.0);
 }

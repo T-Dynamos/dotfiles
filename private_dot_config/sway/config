@@ -186,6 +186,12 @@ bindsym XF86AudioPlay exec playerctl play-pause
 bindsym XF86AudioNext exec playerctl next
 bindsym XF86AudioPrev exec playerctl previous
 
+# ThinkPad F9 (notification/msg), F10 (pickup), F11 (hangup) media controls
+bindsym XF86NotificationCenter exec playerctl play-pause
+bindsym XF86Messenger exec playerctl play-pause
+bindsym XF86PickupPhone exec playerctl next
+bindsym XF86HangupPhone exec playerctl previous
+
 
 # Special keys to adjust volume via pamixer (capped at 100%)
 bindsym --locked XF86AudioMute exec pamixer -t
@@ -198,18 +204,45 @@ bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
 
 
 bindsym $mod+shift+s mode "󰹑  [ S | W | R ]"
+bindsym Print mode "󰹑  [ S | W | R ]"
 
-mode " Recording" {
+# Recording indicator modes
+mode "[--]" {
     bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
 }
 
-mode "  With Audio [y/n]?" {
-    bindsym n mode " Recording", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -o ~/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4 || swaymsg mode default'
-    bindsym y mode " Recording", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -o ~/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4 || swaymsg mode default'
+mode "[]" {
+    bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
+}
+
+mode "[-o]" {
+    bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
+}
+
+mode "[-io]" {
+    bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
+}
+
+
+# Audio selection
+mode "[--] audio: [y/o/n]?" {
+
+    # No audio
+    bindsym n mode "[]", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+
+    # Output audio
+    bindsym o mode "[-o]", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+
+    # Input + output audio
+    bindsym y mode "[-io]", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -a default_input -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+
+    # Cancel
     bindsym Escape mode "default"
 }
 
-bindsym $mod+shift+r mode  "  With Audio [y/n]?"
+
+# Start recording
+bindsym $mod+shift+r mode "[--] audio: [y/o/n]?"
 
 bar {
     position top

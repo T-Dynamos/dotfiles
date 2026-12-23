@@ -19,7 +19,7 @@
 
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
 
-#define BAR_HEIGHT 45
+#define BAR_HEIGHT 48
 #define DEFAULT_FPS 30
 #define RENDER_SCALE 1.0f
 

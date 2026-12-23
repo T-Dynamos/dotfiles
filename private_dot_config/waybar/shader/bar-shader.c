@@ -15,6 +15,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
 #include <wayland-client.h>
@@ -33,6 +35,7 @@ static _Atomic float g_bass = 0.0f;
 static _Atomic float g_mid = 0.0f;
 static _Atomic float g_high = 0.0f;
 static _Atomic float g_energy = 0.0f;
+static _Atomic bool g_fullscreen = false;
 
 static float g_col1[3] = {0.627f, 0.792f, 0.992f}; /* #A0CAFD */
 static float g_col2[3] = {0.388f, 0.827f, 1.000f}; /* #63D3FF */
@@ -215,6 +218,134 @@ static void *audio_thread(void *arg) {
             atomic_store_explicit(&g_energy, s_energy, memory_order_relaxed);
         }
         pa_simple_free(pa);
+    }
+    return NULL;
+}
+
+static int sway_ipc_connect(void) {
+    const char *sock = getenv("SWAYSOCK");
+    if (!sock || !*sock) return -1;
+    int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0) return -1;
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    if (strlen(sock) >= sizeof(addr.sun_path)) {
+        close(fd);
+        return -1;
+    }
+    strcpy(addr.sun_path, sock);
+    if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static bool sway_ipc_send(int fd, uint32_t type, const char *payload) {
+    uint32_t len = payload ? (uint32_t)strlen(payload) : 0;
+    unsigned char hdr[14];
+    memcpy(hdr, "i3-ipc", 6);
+    memcpy(hdr + 6, &len, 4);
+    memcpy(hdr + 10, &type, 4);
+    if (write(fd, hdr, 14) != 14) return false;
+    if (len > 0 && write(fd, payload, len) != (ssize_t)len) return false;
+    return true;
+}
+
+static char *sway_ipc_recv(int fd, uint32_t *out_type) {
+    unsigned char hdr[14];
+    size_t got = 0;
+    while (got < 14) {
+        ssize_t r = read(fd, hdr + got, 14 - got);
+        if (r <= 0) return NULL;
+        got += (size_t)r;
+    }
+    uint32_t len = 0, type = 0;
+    memcpy(&len, hdr + 6, 4);
+    memcpy(&type, hdr + 10, 4);
+    if (out_type) *out_type = type;
+    if (len > 8 * 1024 * 1024) return NULL;
+    char *buf = malloc(len + 1);
+    if (!buf) return NULL;
+    got = 0;
+    while (got < len) {
+        ssize_t r = read(fd, buf + got, len - got);
+        if (r <= 0) {
+            free(buf);
+            return NULL;
+        }
+        got += (size_t)r;
+    }
+    buf[len] = '\0';
+    return buf;
+}
+
+static bool check_focused_fullscreen(void) {
+    int fd = sway_ipc_connect();
+    if (fd < 0) return false;
+    bool fs = false;
+    if (sway_ipc_send(fd, 4 /* GET_TREE */, NULL)) {
+        char *tree = sway_ipc_recv(fd, NULL);
+        if (tree) {
+            /* Look for focused container's fullscreen_mode (1 or 2) */
+            const char *f = strstr(tree, "\"focused\":true");
+            if (!f) f = strstr(tree, "\"focused\": true");
+            if (f) {
+                /* Scan backwards/forwards near the focused node object */
+                const char *start = (f - tree > 512) ? f - 512 : tree;
+                size_t span = (size_t)((f + 512 < tree + strlen(tree)) ? (f + 512 - start) : (tree + strlen(tree) - start));
+                char *win = malloc(span + 1);
+                if (win) {
+                    memcpy(win, start, span);
+                    win[span] = '\0';
+                    if (strstr(win, "\"fullscreen_mode\":1") || strstr(win, "\"fullscreen_mode\": 1") ||
+                        strstr(win, "\"fullscreen_mode\":2") || strstr(win, "\"fullscreen_mode\": 2")) {
+                        fs = true;
+                    }
+                    free(win);
+                }
+            }
+            free(tree);
+        }
+    }
+    close(fd);
+    return fs;
+}
+
+static void *sway_ipc_thread(void *arg) {
+    (void)arg;
+    atomic_store_explicit(&g_fullscreen, check_focused_fullscreen(), memory_order_relaxed);
+    while (g_running) {
+        int fd = sway_ipc_connect();
+        if (fd < 0) {
+            struct timespec ts = {1, 0};
+            nanosleep(&ts, NULL);
+            continue;
+        }
+        if (!sway_ipc_send(fd, 2 /* SUBSCRIBE */, "[\"window\",\"workspace\"]")) {
+            close(fd);
+            struct timespec ts = {1, 0};
+            nanosleep(&ts, NULL);
+            continue;
+        }
+        char *ack = sway_ipc_recv(fd, NULL);
+        free(ack);
+
+        while (g_running) {
+            struct pollfd pfd = {.fd = fd, .events = POLLIN};
+            int pr = poll(&pfd, 1, 500);
+            if (pr < 0) {
+                if (errno == EINTR) continue;
+                break;
+            }
+            if (pr == 0) continue;
+            char *ev = sway_ipc_recv(fd, NULL);
+            if (!ev) break;
+            free(ev);
+            atomic_store_explicit(&g_fullscreen, check_focused_fullscreen(), memory_order_relaxed);
+        }
+        close(fd);
     }
     return NULL;
 }
@@ -518,11 +649,14 @@ int main(int argc, char **argv) {
         build_program_for_mode(g_mode, &sp);
     }
 
-    pthread_t tid;
+    pthread_t tid, sway_tid;
     pthread_create(&tid, NULL, audio_thread, NULL);
+    pthread_create(&sway_tid, NULL, sway_ipc_thread, NULL);
 
     double start_t = now_sec();
+    double prev_t = start_t;
     double last_active_t = start_t;
+    double phase = 0.0;
     bool sleeping = false;
     long frame_ns = 1000000000L / fps;
 
@@ -566,7 +700,7 @@ int main(int argc, char **argv) {
             wl_display_cancel_read(st.display);
         }
 
-        if (g_mode == 0 || !sp.prog) {
+        if (g_mode == 0 || !sp.prog || atomic_load_explicit(&g_fullscreen, memory_order_relaxed)) {
             if (!sleeping) {
                 glViewport(0, 0, st.width, st.height);
                 glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
@@ -574,11 +708,16 @@ int main(int argc, char **argv) {
                 eglSwapBuffers(st.egl_display, st.egl_surface);
                 sleeping = true;
             }
+            prev_t = now_sec();
             continue;
         }
 
         float energy = atomic_load_explicit(&g_energy, memory_order_relaxed);
         double t = now_sec();
+        double dt = t - prev_t;
+        if (dt < 0.0 || dt > 0.25) dt = 1.0 / (double)fps;
+        prev_t = t;
+        phase = fmod(phase + dt * (1.2 + 2.0 * (double)fminf(1.0f, energy * 1.8f)), 6283.185);
 
         if (energy > 0.0025f) {
             last_active_t = t;
@@ -600,7 +739,7 @@ int main(int argc, char **argv) {
             glEnableVertexAttribArray((GLuint)sp.a_pos);
             glVertexAttribPointer((GLuint)sp.a_pos, 2, GL_FLOAT, GL_FALSE, 0, quad);
         }
-        if (sp.u_time >= 0) glUniform1f(sp.u_time, (float)(t - start_t));
+        if (sp.u_time >= 0) glUniform1f(sp.u_time, (float)phase);
         if (sp.u_res >= 0) glUniform2f(sp.u_res, (float)st.width, (float)st.height);
         if (sp.u_bass >= 0) glUniform1f(sp.u_bass, atomic_load_explicit(&g_bass, memory_order_relaxed));
         if (sp.u_mid >= 0) glUniform1f(sp.u_mid, atomic_load_explicit(&g_mid, memory_order_relaxed));
@@ -624,6 +763,7 @@ int main(int argc, char **argv) {
     }
 
     pthread_join(tid, NULL);
+    pthread_join(sway_tid, NULL);
     if (sp.prog) glDeleteProgram(sp.prog);
     if (g_tex) glDeleteTextures(1, &g_tex);
     eglDestroySurface(st.egl_display, st.egl_surface);

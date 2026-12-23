@@ -26,8 +26,8 @@ void main() {
     float high = pow(clamp(u_high, 0.0, 1.0), 0.85);
     float inten = clamp(pow(max(u_energy, 0.0001), 0.55) * 1.15 + bass * 0.35, 0.0, 1.0);
 
-    /* Smooth, fluid aurora waves */
-    float flow = t * (1.8 + 1.4 * inten);
+    /* Smooth, fluid aurora waves (u_time is pre-integrated phase) */
+    float flow = t;
     float wave1 = 0.50
                 + (0.20 + 0.16 * bass) * sin(p.x * 1.6 + flow + bass * 2.2)
                 + (0.10 + 0.08 * mid)  * cos(p.x * 2.9 - flow * 1.2 + mid * 1.8);

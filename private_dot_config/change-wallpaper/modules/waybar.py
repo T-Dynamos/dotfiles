@@ -47,7 +47,7 @@ window#waybar.hidden {{
 #hardware {{
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
-  border-radius: 12px;
+  border-radius: 0 12px 12px 0;
   margin: 10px 4px 10px 0;
   padding: 4px 8px;
 }}
@@ -235,7 +235,7 @@ window#waybar.hidden {{
 #quicklinks {{
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
-  border-radius: 12px;
+  border-radius: 12px 0 0 12px;
   margin: 10px 0 10px 4px;
   padding: 4px 8px;
 }}
@@ -329,7 +329,7 @@ window#waybar.hidden {{
 #tray {{
   margin: 10px 0 10px 6px;
   padding: 2px 10px;
-  border-radius: 10px;
+  border-radius: 10px 0 0 10px;
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
 }}

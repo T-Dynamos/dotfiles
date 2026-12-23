@@ -713,11 +713,12 @@ int main(int argc, char **argv) {
         }
 
         float energy = atomic_load_explicit(&g_energy, memory_order_relaxed);
+        float bass_val = atomic_load_explicit(&g_bass, memory_order_relaxed);
         double t = now_sec();
         double dt = t - prev_t;
         if (dt < 0.0 || dt > 0.25) dt = 1.0 / (double)fps;
         prev_t = t;
-        phase = fmod(phase + dt * (1.2 + 2.0 * (double)fminf(1.0f, energy * 1.8f)), 6283.185);
+        phase = fmod(phase + dt * (1.4 + 2.2 * (double)fminf(1.0f, energy * 1.6f) + 4.5 * (double)powf(bass_val, 1.3f)), 6283.185);
 
         if (energy > 0.0025f) {
             last_active_t = t;

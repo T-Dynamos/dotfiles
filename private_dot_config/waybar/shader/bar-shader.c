@@ -658,6 +658,7 @@ int main(int argc, char **argv) {
     double last_active_t = start_t;
     double phase = 0.0;
     bool sleeping = false;
+    bool was_hidden = false;
     long frame_ns = 1000000000L / fps;
 
     while (g_running) {
@@ -700,16 +701,22 @@ int main(int argc, char **argv) {
             wl_display_cancel_read(st.display);
         }
 
-        if (g_mode == 0 || !sp.prog || atomic_load_explicit(&g_fullscreen, memory_order_relaxed)) {
-            if (!sleeping) {
+        bool hidden = (g_mode == 0 || !sp.prog || atomic_load_explicit(&g_fullscreen, memory_order_relaxed));
+        if (hidden) {
+            if (!was_hidden) {
                 glViewport(0, 0, st.width, st.height);
                 glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
                 glClear(GL_COLOR_BUFFER_BIT);
                 eglSwapBuffers(st.egl_display, st.egl_surface);
+                was_hidden = true;
                 sleeping = true;
             }
             prev_t = now_sec();
             continue;
+        }
+        if (was_hidden) {
+            was_hidden = false;
+            sleeping = false;
         }
 
         float energy = atomic_load_explicit(&g_energy, memory_order_relaxed);

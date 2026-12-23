@@ -7,7 +7,7 @@
 }
 
 window#waybar {
-  background-color: #060E1B;
+  background-color: #050F1A;
   transition-property: background-color;
   transition-duration: 0.25s;
 }
@@ -30,11 +30,11 @@ window#waybar.hidden {
 
 /* ==========================================================
    LEFT MODULE CLUSTER (Clean Material 3 Container)
-   group/hardware: cpu -> custom/gpu -> temperature -> memory
+   group/hardware: cpu -> temperature -> memory
    ========================================================== */
 #hardware {
-  background-color: #0D1A2C;
-  border: 1px solid #384962;
+  background-color: #0A1B2B;
+  border: 1px solid #354961;
   border-radius: 18px;
   margin: 10px 4px 10px 10px;
   padding: 4px 8px;
@@ -45,7 +45,7 @@ window#waybar.hidden {
   border: none;
   margin: 0;
   padding: 0;
-  color: #D9E6FF;
+  color: #D6E7FF;
   font-weight: 500;
 }
 
@@ -83,31 +83,31 @@ window#waybar.hidden {
   padding: 4px 17px;
   margin: 2px 3px;
   border-radius: 16px;
-  background-color: #0D1A2C;
-  color: #9AACCA;
-  border: 1px solid #384962;
+  background-color: #0A1B2B;
+  color: #98ADC9;
+  border: 1px solid #354961;
   transition: all 0.2s ease;
 }
 
 #workspaces button:hover {
-  color: #B9DBFF;
-  background-color: #112035;
-  border-color: #B9DBFF;
+  color: #A0CAFD;
+  background-color: #0E2134;
+  border-color: #A0CAFD;
 }
 
 #workspaces button.focused,
 #workspaces button.visible {
-  color: #060E1B;
-  background-color: #B9DBFF;
-  border-color: #B9DBFF;
+  color: #050F1A;
+  background-color: #A0CAFD;
+  border-color: #A0CAFD;
   font-weight: bold;
 }
 
 #workspaces button.focused:hover,
 #workspaces button.visible:hover {
-  color: #060E1B;
-  background-color: #B9DBFF;
-  border-color: #B9DBFF;
+  color: #050F1A;
+  background-color: #A0CAFD;
+  border-color: #A0CAFD;
   opacity: 0.9;
 }
 
@@ -124,10 +124,10 @@ window#waybar.hidden {
 #custom-clock {
   margin: 10px 4px;
   padding: 4px 17px;
-  color: #D9E6FF;
+  color: #D6E7FF;
   border-radius: 18px;
-  background-color: #112035;
-  border: 1px solid #384962;
+  background-color: #0E2134;
+  border: 1px solid #354961;
   font-weight: 600;
 }
 
@@ -144,17 +144,17 @@ window#waybar.hidden {
   margin: 10px 0 10px 4px;
   padding: 4px 8px 4px 12px;
   border-radius: 18px 0 0 18px;
-  background-color: #0D1A2C;
-  color: #D9E6FF;
-  border: 1px solid #384962;
+  background-color: #0A1B2B;
+  color: #D6E7FF;
+  border: 1px solid #354961;
   border-right: none;
   font-weight: 500;
   transition: all 0.2s ease;
 }
 
 #custom-player-prev.active:hover {
-  background-color: #112035;
-  color: #B9DBFF;
+  background-color: #0E2134;
+  color: #A0CAFD;
 }
 
 #mpris.playing,
@@ -162,10 +162,10 @@ window#waybar.hidden {
   margin: 10px 0;
   padding: 4px 10px;
   border-radius: 0;
-  background-color: #0D1A2C;
-  color: #D9E6FF;
-  border-top: 1px solid #384962;
-  border-bottom: 1px solid #384962;
+  background-color: #0A1B2B;
+  color: #D6E7FF;
+  border-top: 1px solid #354961;
+  border-bottom: 1px solid #354961;
   border-left: none;
   border-right: none;
   font-weight: 500;
@@ -173,38 +173,38 @@ window#waybar.hidden {
 }
 
 #mpris.playing {
-  color: #D9E6FF;
-  background-color: #112035;
+  color: #D6E7FF;
+  background-color: #0E2134;
 }
 
 #mpris.paused {
-  color: #9AACCA;
+  color: #98ADC9;
 }
 
 #custom-player-next.active {
   margin: 10px 4px 10px 0;
   padding: 4px 12px 4px 8px;
   border-radius: 0 18px 18px 0;
-  background-color: #0D1A2C;
-  color: #D9E6FF;
-  border: 1px solid #384962;
+  background-color: #0A1B2B;
+  color: #D6E7FF;
+  border: 1px solid #354961;
   border-left: none;
   font-weight: 500;
   transition: all 0.2s ease;
 }
 
 #custom-player-next.active:hover {
-  background-color: #112035;
-  color: #B9DBFF;
+  background-color: #0E2134;
+  color: #A0CAFD;
 }
 
 #mode {
   border-radius: 16px;
   margin: 10px 4px;
   padding: 4px 10px;
-  color: #D9E6FF;
-  background-color: #0D1A2C;
-  border: 1px solid #384962;
+  color: #D6E7FF;
+  background-color: #0A1B2B;
+  border: 1px solid #354961;
 }
 
 /* ==========================================================
@@ -214,8 +214,8 @@ window#waybar.hidden {
    -> power-profiles-daemon -> battery
    ========================================================== */
 #quicklinks {
-  background-color: #0D1A2C;
-  border: 1px solid #384962;
+  background-color: #0A1B2B;
+  border: 1px solid #354961;
   border-radius: 18px;
   margin: 10px 10px 10px 4px;
   padding: 4px 8px;
@@ -226,7 +226,7 @@ window#waybar.hidden {
   border: none;
   margin: 0;
   padding: 0;
-  color: #D9E6FF;
+  color: #D6E7FF;
   font-weight: 500;
 }
 
@@ -249,6 +249,17 @@ window#waybar.hidden {
 #quicklinks #pulseaudio {
   padding-left: 9px;
   padding-right: 9px;
+}
+
+#quicklinks #custom-mic {
+  padding-left: 4px;
+  padding-right: 9px;
+  color: #FF716C;
+}
+
+#quicklinks #custom-mic.empty {
+  padding: 0;
+  margin: 0;
 }
 
 #quicklinks #custom-brightness {
@@ -300,8 +311,8 @@ window#waybar.hidden {
   margin: 10px 10px 10px 4px;
   padding: 2px 10px;
   border-radius: 16px;
-  background-color: #0D1A2C;
-  border: 1px solid #384962;
+  background-color: #0A1B2B;
+  border: 1px solid #354961;
 }
 
 /* Status States for Connected Modules */
@@ -311,7 +322,7 @@ window#waybar.hidden {
 }
 
 #custom-powerbank.idle {
-  color: #9AACCA;
+  color: #98ADC9;
 }
 
 /* Power Profiles Daemon */
@@ -331,8 +342,8 @@ window#waybar.hidden {
 tooltip {
   border-radius: 12px;
   padding: 6px 10px;
-  background-color: #112035;
-  border: 1px solid #384962;
+  background-color: #0E2134;
+  border: 1px solid #354961;
 }
 
 tooltip decoration {
@@ -342,5 +353,5 @@ tooltip decoration {
 tooltip label {
   padding: 2px 4px;
   background-color: transparent;
-  color: #D9E6FF;
+  color: #D6E7FF;
 }

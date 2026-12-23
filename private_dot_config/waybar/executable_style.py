@@ -339,6 +339,17 @@ window#waybar.hidden {{
   padding-right: 9px;
 }}
 
+#quicklinks #custom-mic {{
+  padding-left: 4px;
+  padding-right: 9px;
+  color: {pal["error"]};
+}}
+
+#quicklinks #custom-mic.empty {{
+  padding: 0;
+  margin: 0;
+}}
+
 #quicklinks #custom-brightness {{
   padding: 0 9px;
 }}

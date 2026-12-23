@@ -21,7 +21,7 @@
 
 #define BAR_HEIGHT 45
 #define DEFAULT_FPS 30
-#define RENDER_SCALE 0.5f
+#define RENDER_SCALE 1.0f
 
 static volatile sig_atomic_t g_running = 1;
 static volatile sig_atomic_t g_reload_colors = 1;
@@ -228,8 +228,8 @@ static void layer_surface_configure(void *data, struct zwlr_layer_surface_v1 *ls
     zwlr_layer_surface_v1_ack_configure(ls, serial);
     if (w == 0) w = 1920;
     if (h == 0) h = BAR_HEIGHT;
-    int rw = (int)(w * RENDER_SCALE);
-    int rh = (int)(h * RENDER_SCALE);
+    int rw = (int)w;
+    int rh = (int)h;
     if (rw < 1) rw = 1;
     if (rh < 1) rh = 1;
     st->width = rw;
@@ -291,8 +291,8 @@ int main(int argc, char **argv) {
     signal(SIGUSR1, handle_sigusr1);
 
     struct app_state st = {0};
-    st.width = (int)(1920 * RENDER_SCALE);
-    st.height = (int)(BAR_HEIGHT * RENDER_SCALE);
+    st.width = 1536;
+    st.height = BAR_HEIGHT;
 
     st.display = wl_display_connect(NULL);
     if (!st.display) {

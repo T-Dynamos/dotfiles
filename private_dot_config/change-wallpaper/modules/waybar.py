@@ -149,7 +149,7 @@ window#waybar.hidden {{
 
 #custom-player-prev,
 #custom-player-next,
-#mpris {{
+#custom-player {{
   background: transparent;
   padding: 0;
   margin: 0;
@@ -173,8 +173,8 @@ window#waybar.hidden {{
   color: {pal["primary"]};
 }}
 
-#mpris.playing,
-#mpris.paused {{
+#custom-player.playing,
+#custom-player.paused {{
   margin: 10px 0;
   padding: 4px 10px;
   border-radius: 0;
@@ -188,11 +188,11 @@ window#waybar.hidden {{
   transition: all 0.2s ease;
 }}
 
-#mpris.playing {{
+#custom-player.playing {{
   color: {pal["on_surface"]};
 }}
 
-#mpris.paused {{
+#custom-player.paused {{
   color: {pal["on_surface_variant"]};
 }}
 

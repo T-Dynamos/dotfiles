@@ -19,7 +19,7 @@ def update_waybar(pal):
 }}
 
 window#waybar {{
-  background-color: {pal["surface"]};
+  background-color: transparent;
   transition-property: background-color;
   transition-duration: 0.25s;
 }}
@@ -379,6 +379,13 @@ tooltip label {{
 }}
 """
     style_css.write_text(content)
+
+    shader_colors = WAYBAR_DIR / "shader" / "colors.conf"
+    if shader_colors.parent.is_dir():
+        shader_colors.write_text(
+            f"primary={pal['primary']}\nsecondary={pal['secondary']}\nsurface={pal['surface']}\n"
+        )
+        subprocess.run(["pkill", "-USR1", "-x", "bar-shader"], stderr=subprocess.DEVNULL)
 
 
 def restart_waybars():

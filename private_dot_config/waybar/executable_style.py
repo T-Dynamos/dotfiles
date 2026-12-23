@@ -95,7 +95,7 @@ def generate_waybar_css(pal):
 }}
 
 window#waybar {{
-  background-color: {pal["surface"]};
+  background-color: transparent;
   transition-property: background-color;
   transition-duration: 0.25s;
 }}

@@ -60,19 +60,31 @@ def find_window_by_app_id(app_id: str):
     return walk(tree)
 
 
+def get_empty_workspace(preferred: int):
+    res = run(["swaymsg", "-t", "get_workspaces"])
+    used = {ws.get("num") for ws in json.loads(res.stdout)}
+    if preferred not in used:
+        return preferred
+    for cand in (10, 9, 8, 7, 6, 5, 4):
+        if cand not in used:
+            return cand
+    return preferred
+
+
 def capture_screenshot(workspace_num: int):
     orig_ws = get_focused_workspace()
+    target_ws = get_empty_workspace(workspace_num)
     SCREENSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
     switched = False
     proc = None
     con_id = None
     try:
-        if orig_ws != str(workspace_num):
-            run(["swaymsg", "workspace", "number", str(workspace_num)])
+        if orig_ws != str(target_ws):
+            run(["swaymsg", "workspace", "number", str(target_ws)])
             switched = True
             time.sleep(0.35)
 
-        rect = get_workspace_rect(workspace_num) or {"x": 0, "y": 48, "width": 1536, "height": 912}
+        rect = get_workspace_rect(target_ws) or {"x": 0, "y": 48, "width": 1536, "height": 912}
         half_w = rect["width"] // 2
         right_x = rect["x"] + half_w
         top_y = rect["y"]

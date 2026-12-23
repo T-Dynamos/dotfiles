@@ -6,7 +6,7 @@ All components—**Sway**, **Waybar**, **Kitty**, **Wofi**, **Swaylock**, **Sway
 
 ---
 
-![Desktop Screenshot](assets/screenshot.png)
+![Desktop Screenshot](assets/screenshot.webp)
 
 
 ## Architecture & Features

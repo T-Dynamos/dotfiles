@@ -586,7 +586,7 @@ int main(int argc, char **argv) {
         } else if (t - last_active_t > 1.2) {
             if (!sleeping) {
                 glViewport(0, 0, st.width, st.height);
-                glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                glClearColor(g_bg[0], g_bg[1], g_bg[2], 1.0f);
                 glClear(GL_COLOR_BUFFER_BIT);
                 eglSwapBuffers(st.egl_display, st.egl_surface);
                 sleeping = true;

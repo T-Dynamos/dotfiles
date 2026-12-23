@@ -14,13 +14,6 @@ uniform float u_energy;
 uniform vec3 u_col1;
 uniform vec3 u_col2;
 uniform vec3 u_bg;
-uniform sampler2D u_tex;
-uniform float u_has_tex;
-
-vec3 sample_bg(vec2 uv) {
-    vec2 tuv = vec2(clamp(uv.x, 0.002, 0.998), clamp(1.0 - uv.y, 0.02, 0.98));
-    return u_has_tex > 0.5 ? texture2D(u_tex, tuv).rgb : u_bg;
-}
 
 void main() {
     vec2 uv = v_uv;
@@ -49,23 +42,11 @@ void main() {
     float r2 = exp(-(d2 * d2) * (12.0 - 5.0 * mid));
     float ribbon = clamp(r1 + r2 * 0.85, 0.0, 1.2);
 
-    /* Gentle, wide shimmer without vertical banding */
     float shimmer = 0.82 + 0.18 * sin(p.x * 2.5 - flow * 1.1 + wave1 * 2.0);
     float glow_amt = ribbon * shimmer;
 
-    /* Subtle, smooth wallpaper refraction (no pixel stretching) */
-    vec2 refract_uv = uv + vec2(
-        (wave1 - 0.5) * 0.006 * (0.3 + bass),
-        ((uv.y - wave1) * r1 + (uv.y - wave2) * r2 * 0.6) * (0.04 + 0.06 * inten)
-    );
-    vec3 base = sample_bg(refract_uv);
-
     vec3 aurora_col = mix(u_col1, u_col2, 0.5 + 0.5 * sin(p.x * 1.8 - flow * 0.6 + r2 * 1.5));
-    vec3 out_col = base + aurora_col * glow_amt * (0.45 + 0.75 * inten);
+    vec3 out_col = mix(u_bg, aurora_col, clamp(glow_amt * (0.28 + 0.55 * inten), 0.0, 0.85));
 
-    /* Soft feather at bottom edge for seamless blending */
-    float edge_fade = smoothstep(0.0, 0.18, uv.y);
-    float alpha = clamp((0.35 + inten * (0.28 + 0.30 * clamp(glow_amt, 0.0, 1.0))) * edge_fade, 0.0, 0.94);
-
-    gl_FragColor = vec4(out_col * alpha, alpha);
+    gl_FragColor = vec4(out_col, 1.0);
 }

@@ -3,25 +3,9 @@ Waybar Status Bar Theme Updater
 """
 
 import datetime
-import struct
 import subprocess
 import time
-from pathlib import Path
-from config import WAYBAR_DIR, WALLPAPER_TARGET
-
-
-def _export_shader_strip(shader_dir):
-    try:
-        from PIL import Image, ImageOps
-        if not WALLPAPER_TARGET.is_file():
-            return
-        with Image.open(WALLPAPER_TARGET) as img:
-            fitted = ImageOps.fit(img.convert("RGB"), (1536, 960), method=Image.Resampling.LANCZOS)
-            strip = fitted.crop((0, 0, 1536, 48))
-            raw_path = shader_dir / "bg_strip.raw"
-            raw_path.write_bytes(struct.pack("II", 1536, 48) + strip.tobytes())
-    except Exception:
-        pass
+from config import WAYBAR_DIR
 
 
 def update_waybar(pal):
@@ -404,7 +388,6 @@ tooltip label {{
         shader_colors.write_text(
             f"primary={pal['primary']}\nsecondary={pal['secondary']}\nsurface={pal['surface']}\n"
         )
-        _export_shader_strip(shader_colors.parent)
         subprocess.run(["pkill", "-USR1", "-x", "bar-shader"], stderr=subprocess.DEVNULL)
 
 

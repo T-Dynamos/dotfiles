@@ -52,27 +52,64 @@ def capture_screenshot(workspace_num: int):
             run(["swaymsg", "workspace", orig_ws], check=False)
 
 
-def build_tree(paths, prefix_label):
+IGNORE_PARTS = {
+    ".git",
+    "__pycache__",
+    ".ruff_cache",
+    ".pytest_cache",
+    "node_modules",
+    "completions",
+    "functions",
+    "themes",
+}
+IGNORE_FILES = {"fish_variables", ".gitignore", ".DS_Store", "pid", "state", "tsession"}
+IGNORE_PREFIXES = ("fishd.tmp.",)
+IGNORE_SUFFIXES = (".pyc", ".tmp", ".log", ".bak", ".hypryou-bak")
+
+
+def build_tree(paths, prefix_label, max_depth=2, max_children=12):
     tree = {}
     for rel in sorted(paths):
         parts = rel.parts
+        if any(p in IGNORE_PARTS for p in parts):
+            continue
+        name = parts[-1]
+        if (
+            name in IGNORE_FILES
+            or name.startswith(IGNORE_PREFIXES)
+            or name.endswith(IGNORE_SUFFIXES)
+        ):
+            continue
         node = tree
-        for part in parts[:-1]:
-            node = node.setdefault(part, {})
-        node.setdefault(parts[-1], None)
+        if len(parts) > max_depth:
+            for part in parts[: max_depth - 1]:
+                node = node.setdefault(part, {})
+            node.setdefault(parts[max_depth - 1], {})
+        else:
+            for part in parts[:-1]:
+                node = node.setdefault(part, {})
+            node.setdefault(parts[-1], None)
 
     lines = [prefix_label]
 
     def walk(node, indent=""):
         items = sorted(node.items(), key=lambda kv: (kv[1] is None, kv[0].lower()))
+        if len(items) > max_children:
+            items = items[:max_children]
+            truncated = True
+        else:
+            truncated = False
         for idx, (name, child) in enumerate(items):
-            is_last = idx == len(items) - 1
+            is_last = (idx == len(items) - 1) and not truncated
             connector = "└── " if is_last else "├── "
-            if isinstance(child, dict) and child:
+            if isinstance(child, dict):
                 lines.append(f"{indent}{connector}{name}/")
-                walk(child, indent + ("    " if is_last else "│   "))
+                if child:
+                    walk(child, indent + ("    " if is_last else "│   "))
             else:
                 lines.append(f"{indent}{connector}{name}")
+        if truncated:
+            lines.append(f"{indent}└── ...")
 
     walk(tree)
     return "\n".join(lines)
@@ -91,9 +128,9 @@ def generate_tracked_tree():
 
     parts = []
     if config_paths:
-        parts.append(build_tree(config_paths, "~/.config/"))
+        parts.append(build_tree(config_paths, "~/.config/", max_depth=2, max_children=40))
     if bin_paths:
-        parts.append(build_tree(bin_paths, "~/.local/bin/"))
+        parts.append(build_tree(bin_paths, "~/.local/bin/", max_depth=2, max_children=20))
     return "```\n" + "\n\n".join(parts) + "\n```"
 
 

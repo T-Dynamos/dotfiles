@@ -392,12 +392,10 @@ tooltip label {{
 
 
 def restart_waybars():
-    # Safely terminate all existing waybar instances
-    subprocess.run(["pkill", "-x", "waybar"], stderr=subprocess.DEVNULL)
-    time.sleep(0.3)
-
-    # Launch main waybar
-    subprocess.Popen(["waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    # Reload CSS in-place so Sway's managed `waybar -b bar-0` stays the single instance
+    res = subprocess.run(["pkill", "-USR2", "-x", "waybar"], stderr=subprocess.DEVNULL)
+    if res.returncode != 0:
+        subprocess.run(["swaymsg", "reload"], stderr=subprocess.DEVNULL)
 
 
 def update_memento_mori(pal):

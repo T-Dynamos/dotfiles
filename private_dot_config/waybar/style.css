@@ -201,10 +201,11 @@ window#waybar.hidden {
 #mode {
   border-radius: 16px;
   margin: 10px 4px;
-  padding: 4px 10px;
-  color: #D6E7FF;
+  padding: 4px 12px;
+  color: #FF9993;
   background-color: #0A1B2B;
-  border: 1px solid #354961;
+  border: 1px solid #FF716C;
+  font-weight: 600;
 }
 
 /* ==========================================================
@@ -249,17 +250,6 @@ window#waybar.hidden {
 #quicklinks #pulseaudio {
   padding-left: 9px;
   padding-right: 9px;
-}
-
-#quicklinks #custom-mic {
-  padding-left: 4px;
-  padding-right: 9px;
-  color: #FF716C;
-}
-
-#quicklinks #custom-mic.empty {
-  padding: 0;
-  margin: 0;
 }
 
 #quicklinks #custom-brightness {

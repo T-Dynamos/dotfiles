@@ -196,12 +196,11 @@
         "scroll-step": 1
     },
     "custom/mic": {
-        "interval": 1,
-        "signal": 11,
-        "exec": "[ \"$(pamixer --default-source --get-mute 2>/dev/null)\" = \"true\" ] && echo '󰍭' || true",
+        "exec": "sh -c 'check() { [ \"$(pamixer --default-source --get-mute 2>/dev/null)\" = \"true\" ] && echo \"󰍭\" || echo \"\"; }; check; pactl subscribe 2>/dev/null | grep --line-buffered -E \"source|server\" | while read -r _; do check; done'",
+        "restart-interval": 2,
         "format": "{}",
         "hide-empty-text": true,
-        "on-click": "pamixer --default-source -t && pkill -RTMIN+11 waybar",
+        "on-click": "pamixer --default-source -t",
         "tooltip-format": "Microphone muted (click to unmute)"
     },
     "custom/power-profile": {

@@ -207,34 +207,30 @@ bindsym $mod+shift+s mode "󰹑  [ S | W | R ]"
 bindsym Print mode "󰹑  [ S | W | R ]"
 
 # Recording indicator modes
-mode "[--]" {
+mode "󰑊 REC · Mute" {
     bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
 }
 
-mode "[]" {
+mode "󰑊 REC · Sys" {
     bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
 }
 
-mode "[-o]" {
-    bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
-}
-
-mode "[-io]" {
+mode "󰑊 REC · Mic+Sys" {
     bindsym $mod+shift+r mode "default", exec pkill -SIGINT -f "^gpu-screen-recorder"
 }
 
 
 # Audio selection
-mode "[--] audio: [y/o/n]?" {
+mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None" {
 
     # No audio
-    bindsym n mode "[]", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+    bindsym n mode "󰑊 REC · Mute", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
 
     # Output audio
-    bindsym o mode "[-o]", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+    bindsym o mode "󰑊 REC · Sys", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
 
     # Input + output audio
-    bindsym y mode "[-io]", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -a default_input -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+    bindsym y mode "󰑊 REC · Mic+Sys", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -a default_input -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
 
     # Cancel
     bindsym Escape mode "default"
@@ -242,7 +238,7 @@ mode "[--] audio: [y/o/n]?" {
 
 
 # Start recording
-bindsym $mod+shift+r mode "[--] audio: [y/o/n]?"
+bindsym $mod+shift+r mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None"
 
 bar {
     position top

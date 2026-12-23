@@ -289,10 +289,11 @@ window#waybar.hidden {{
 #mode {{
   border-radius: 16px;
   margin: 10px 4px;
-  padding: 4px 10px;
-  color: {pal["on_surface"]};
+  padding: 4px 12px;
+  color: {pal["on_error_container"]};
   background-color: {pal["surface_container"]};
-  border: 1px solid {pal["outline_variant"]};
+  border: 1px solid {pal["error"]};
+  font-weight: 600;
 }}
 
 /* ==========================================================

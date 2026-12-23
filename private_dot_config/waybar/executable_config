@@ -86,9 +86,9 @@
             "paused": "󰐊",
             "stopped": ""
         },
-        "dynamic-order": ["title", "artist"],
+        "dynamic-order": ["title"],
         "dynamic-len": 24,
-        "title-len": 18,
+        "title-len": 24,
         "artist-len": 12,
         "ellipsis": "…",
         "on-click": "playerctl play-pause",

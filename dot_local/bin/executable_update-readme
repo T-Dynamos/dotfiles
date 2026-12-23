@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""
+update-readme: Auto-update chezmoi README.md with a fresh desktop screenshot
+captured on an empty workspace (default: 9) and an up-to-date tracked files tree.
+"""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CHEZMOI_DIR = Path.home() / ".local" / "share" / "chezmoi"
+README_PATH = CHEZMOI_DIR / "README.md"
+SCREENSHOT_REL = Path("assets") / "screenshot.png"
+SCREENSHOT_PATH = CHEZMOI_DIR / SCREENSHOT_REL
+
+
+def run(cmd, check=True, capture=True):
+    return subprocess.run(
+        cmd,
+        check=check,
+        text=True,
+        capture_output=capture,
+    )
+
+
+def get_focused_workspace():
+    res = run(["swaymsg", "-t", "get_workspaces"])
+    workspaces = json.loads(res.stdout)
+    for ws in workspaces:
+        if ws.get("focused"):
+            return ws["name"]
+    return None
+
+
+def capture_screenshot(workspace_num: int):
+    orig_ws = get_focused_workspace()
+    SCREENSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    switched = False
+    try:
+        if orig_ws != str(workspace_num):
+            run(["swaymsg", "workspace", "number", str(workspace_num)])
+            switched = True
+            time.sleep(0.45)
+        run(["grim", str(SCREENSHOT_PATH)])
+        print(f"Captured screenshot -> {SCREENSHOT_PATH}")
+    finally:
+        if switched and orig_ws:
+            run(["swaymsg", "workspace", orig_ws], check=False)
+
+
+def build_tree(paths, prefix_label):
+    tree = {}
+    for rel in sorted(paths):
+        parts = rel.parts
+        node = tree
+        for part in parts[:-1]:
+            node = node.setdefault(part, {})
+        node.setdefault(parts[-1], None)
+
+    lines = [prefix_label]
+
+    def walk(node, indent=""):
+        items = sorted(node.items(), key=lambda kv: (kv[1] is None, kv[0].lower()))
+        for idx, (name, child) in enumerate(items):
+            is_last = idx == len(items) - 1
+            connector = "└── " if is_last else "├── "
+            if isinstance(child, dict) and child:
+                lines.append(f"{indent}{connector}{name}/")
+                walk(child, indent + ("    " if is_last else "│   "))
+            else:
+                lines.append(f"{indent}{connector}{name}")
+
+    walk(tree)
+    return "\n".join(lines)
+
+
+def generate_tracked_tree():
+    res = run(["chezmoi", "managed"])
+    config_paths = []
+    bin_paths = []
+    for line in res.stdout.splitlines():
+        p = Path(line.strip())
+        if len(p.parts) >= 2 and p.parts[0] == ".config":
+            config_paths.append(Path(*p.parts[1:]))
+        elif len(p.parts) >= 3 and p.parts[:2] == (".local", "bin"):
+            bin_paths.append(Path(*p.parts[2:]))
+
+    parts = []
+    if config_paths:
+        parts.append(build_tree(config_paths, "~/.config/"))
+    if bin_paths:
+        parts.append(build_tree(bin_paths, "~/.local/bin/"))
+    return "```\n" + "\n\n".join(parts) + "\n```"
+
+
+def update_readme():
+    text = README_PATH.read_text(encoding="utf-8")
+
+    # 1. Replace existing screenshot image (GitHub attachment <img> or local markdown image)
+    img_line = f"![Desktop Screenshot]({SCREENSHOT_REL.as_posix()})"
+    img_pattern = re.compile(
+        r'(<img\b[^>]*>|\!\[[^\]]*\]\(assets/screenshot\.png\))',
+        re.MULTILINE,
+    )
+    if img_pattern.search(text):
+        text = img_pattern.sub(img_line, text, count=1)
+
+    # 2. Update Tracked Configurations block if markers exist
+    start_marker = "<!-- TRACKED_CONFIGS_START -->"
+    end_marker = "<!-- TRACKED_CONFIGS_END -->"
+    if start_marker in text and end_marker in text:
+        tree_md = generate_tracked_tree()
+        block_re = re.compile(
+            re.escape(start_marker) + r".*?" + re.escape(end_marker),
+            re.DOTALL,
+        )
+        replacement = f"{start_marker}\n{tree_md}\n{end_marker}"
+        text = block_re.sub(lambda _: replacement, text, count=1)
+
+    README_PATH.write_text(text, encoding="utf-8")
+    print(f"Updated {README_PATH}")
+
+
+def git_push():
+    run(["git", "-C", str(CHEZMOI_DIR), "add", "README.md", str(SCREENSHOT_REL)])
+    status = run(["git", "-C", str(CHEZMOI_DIR), "status", "--porcelain", "README.md", str(SCREENSHOT_REL)])
+    if not status.stdout.strip():
+        print("No README or screenshot changes to commit.")
+        return
+    run(["git", "-C", str(CHEZMOI_DIR), "commit", "-m", "docs: auto-update README and desktop screenshot"])
+    run(["git", "-C", str(CHEZMOI_DIR), "push"])
+    print("Committed and pushed to origin.")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Auto-update chezmoi README.md with a fresh workspace screenshot and tracked config tree."
+    )
+    parser.add_argument("--workspace", "-w", type=int, default=9, help="Workspace number to switch to for screenshot (default: 9)")
+    parser.add_argument("--no-screenshot", action="store_true", help="Skip capturing a new screenshot")
+    parser.add_argument("--push", action="store_true", help="Commit and push README.md + screenshot to git")
+    args = parser.parse_args()
+
+    if not README_PATH.is_file():
+        print(f"Error: {README_PATH} not found.", file=sys.stderr)
+        sys.exit(1)
+
+    if not args.no_screenshot:
+        capture_screenshot(args.workspace)
+
+    update_readme()
+
+    if args.push:
+        git_push()
+
+
+if __name__ == "__main__":
+    main()

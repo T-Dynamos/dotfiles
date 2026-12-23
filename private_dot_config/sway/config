@@ -230,7 +230,7 @@ mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None" {
     bindsym o mode "󰑊 REC · Sys", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a default_output -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
 
     # Input + output audio
-    bindsym y mode "󰑊 REC · Mic+Sys", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a "default_output|device:alsa_input.pci-0000_c3_00.6.HiFi__Mic1__source" -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
+    bindsym y mode "󰑊 REC · Mic+Sys", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && gpu-screen-recorder -w "$region" -c mp4 -a "default_output|default_input" -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4"; swaymsg mode default'
 
     # Cancel
     bindsym Escape mode "default"

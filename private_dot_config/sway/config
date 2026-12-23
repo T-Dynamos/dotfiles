@@ -97,8 +97,8 @@ for_window [class="mpv"] floating enable, border pixel 2
 # Multimonitor
 bindsym $mod+j output eDP-1 toggle
 
-# App launcher (Wofi)
-bindsym $mod+Shift+m exec pkill wofi || wofi --show drun
+# App launcher (Wofi) & Bar Shader toggle
+bindsym $mod+Shift+m exec bash ~/.config/waybar/shader/cycle-mode.sh
 bindsym $mod+d exec pkill wofi || wofi --show drun
 
 bindsym $mod+Return exec $term

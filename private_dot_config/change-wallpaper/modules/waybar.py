@@ -3,13 +3,32 @@ Waybar Status Bar Theme Updater
 """
 
 import datetime
+import struct
 import subprocess
 import time
-from config import WAYBAR_DIR
+from pathlib import Path
+from config import WAYBAR_DIR, WALLPAPER_TARGET
+
+
+def _export_shader_strip(shader_dir):
+    try:
+        from PIL import Image, ImageOps
+        if not WALLPAPER_TARGET.is_file():
+            return
+        with Image.open(WALLPAPER_TARGET) as img:
+            fitted = ImageOps.fit(img.convert("RGB"), (1536, 960), method=Image.Resampling.LANCZOS)
+            strip = fitted.crop((0, 0, 1536, 48))
+            raw_path = shader_dir / "bg_strip.raw"
+            raw_path.write_bytes(struct.pack("II", 1536, 48) + strip.tobytes())
+    except Exception:
+        pass
 
 
 def update_waybar(pal):
     style_css = WAYBAR_DIR / "style.css"
+    mode_file = WAYBAR_DIR / "shader" / "mode"
+    mode_val = mode_file.read_text().strip() if mode_file.is_file() else "1"
+    waybar_bg = pal["surface"] if mode_val == "0" else "transparent"
     content = f"""* {{
   border: none;
   border-radius: 0;
@@ -19,7 +38,7 @@ def update_waybar(pal):
 }}
 
 window#waybar {{
-  background-color: transparent;
+  background-color: {waybar_bg};
   transition-property: background-color;
   transition-duration: 0.25s;
 }}
@@ -385,6 +404,7 @@ tooltip label {{
         shader_colors.write_text(
             f"primary={pal['primary']}\nsecondary={pal['secondary']}\nsurface={pal['surface']}\n"
         )
+        _export_shader_strip(shader_colors.parent)
         subprocess.run(["pkill", "-USR1", "-x", "bar-shader"], stderr=subprocess.DEVNULL)
 
 

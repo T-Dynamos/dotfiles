@@ -9,6 +9,7 @@
 #include <signal.h>
 #include <stdatomic.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,10 +22,10 @@
 
 #define BAR_HEIGHT 48
 #define DEFAULT_FPS 30
-#define RENDER_SCALE 1.0f
 
 static volatile sig_atomic_t g_running = 1;
-static volatile sig_atomic_t g_reload_colors = 1;
+static volatile sig_atomic_t g_reload_assets = 1;
+static volatile sig_atomic_t g_reload_mode = 1;
 
 static _Atomic float g_bass = 0.0f;
 static _Atomic float g_mid = 0.0f;
@@ -34,6 +35,9 @@ static _Atomic float g_energy = 0.0f;
 static float g_col1[3] = {0.627f, 0.792f, 0.992f}; /* #A0CAFD */
 static float g_col2[3] = {0.388f, 0.827f, 1.000f}; /* #63D3FF */
 static float g_bg[3] = {0.020f, 0.059f, 0.102f};   /* #050F1A */
+static int g_mode = 1;                             /* 0=Normal, 1=Liquid, 2=Frosted, 3=Aurora */
+static GLuint g_tex = 0;
+static float g_has_tex = 0.0f;
 
 static void handle_sigterm(int sig) {
     (void)sig;
@@ -42,7 +46,12 @@ static void handle_sigterm(int sig) {
 
 static void handle_sigusr1(int sig) {
     (void)sig;
-    g_reload_colors = 1;
+    g_reload_assets = 1;
+}
+
+static void handle_sigusr2(int sig) {
+    (void)sig;
+    g_reload_mode = 1;
 }
 
 static void parse_hex_color(const char *hex, float out[3]) {
@@ -75,6 +84,61 @@ static void load_colors(void) {
         else if (strcmp(line, "surface") == 0) parse_hex_color(val, g_bg);
     }
     fclose(f);
+}
+
+static void load_mode(void) {
+    const char *home = getenv("HOME");
+    if (!home) return;
+    char path[512];
+    snprintf(path, sizeof(path), "%s/.config/waybar/shader/mode", home);
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        g_mode = 1;
+        return;
+    }
+    int m = 1;
+    if (fscanf(f, "%d", &m) == 1 && m >= 0 && m <= 3) {
+        g_mode = m;
+    }
+    fclose(f);
+}
+
+static void load_bg_texture(void) {
+    const char *home = getenv("HOME");
+    if (!home) return;
+    char path[512];
+    snprintf(path, sizeof(path), "%s/.config/waybar/shader/bg_strip.raw", home);
+    FILE *f = fopen(path, "rb");
+    if (!f) {
+        g_has_tex = 0.0f;
+        return;
+    }
+    uint32_t dims[2] = {0, 0};
+    if (fread(dims, sizeof(uint32_t), 2, f) != 2 || dims[0] == 0 || dims[1] == 0 || dims[0] > 8192 || dims[1] > 512) {
+        fclose(f);
+        g_has_tex = 0.0f;
+        return;
+    }
+    size_t sz = (size_t)dims[0] * (size_t)dims[1] * 3;
+    unsigned char *rgb = malloc(sz);
+    if (!rgb || fread(rgb, 1, sz, f) != sz) {
+        free(rgb);
+        fclose(f);
+        g_has_tex = 0.0f;
+        return;
+    }
+    fclose(f);
+
+    if (g_tex == 0) glGenTextures(1, &g_tex);
+    glBindTexture(GL_TEXTURE_2D, g_tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, (GLsizei)dims[0], (GLsizei)dims[1], 0, GL_RGB, GL_UNSIGNED_BYTE, rgb);
+    free(rgb);
+    g_has_tex = 1.0f;
 }
 
 static void *audio_thread(void *arg) {
@@ -114,7 +178,6 @@ static void *audio_thread(void *arg) {
             float sum_b = 0.0f, sum_m = 0.0f, sum_h = 0.0f, sum_e = 0.0f;
             for (int i = 0; i < 512; i++) {
                 float x = buf[i];
-                /* Two cascaded 1-pole IIR filters splitting ~200Hz and ~2200Hz at 22.05kHz */
                 lp1 += 0.055f * (x - lp1);
                 lp2 += 0.45f * (x - lp2);
                 float b = lp1;
@@ -130,7 +193,6 @@ static void *audio_thread(void *arg) {
             float h_rms = fminf(1.0f, sqrtf(sum_h / 512.0f) * 10.0f);
             float e_rms = fminf(1.0f, sqrtf(sum_e / 512.0f) * 6.0f);
 
-            /* Fast attack, smooth decay */
             s_bass = b_rms > s_bass ? (0.45f * b_rms + 0.55f * s_bass) : (0.12f * b_rms + 0.88f * s_bass);
             s_mid  = m_rms > s_mid  ? (0.40f * m_rms + 0.60f * s_mid)  : (0.14f * m_rms + 0.86f * s_mid);
             s_high = h_rms > s_high ? (0.45f * h_rms + 0.55f * s_high) : (0.18f * h_rms + 0.82f * s_high);
@@ -166,29 +228,67 @@ static const char *FRAG_SRC =
     "uniform vec3 u_col1;\n"
     "uniform vec3 u_col2;\n"
     "uniform vec3 u_bg;\n"
+    "uniform sampler2D u_tex;\n"
+    "uniform float u_has_tex;\n"
+    "uniform int u_mode;\n"
+    "\n"
+    "vec3 sample_bg(vec2 uv) {\n"
+    "    /* Flip Y because image rows are top-to-bottom while GL UV.y=1 is top */\n"
+    "    vec2 tuv = vec2(clamp(uv.x, 0.001, 0.999), clamp(1.0 - uv.y, 0.01, 0.99));\n"
+    "    return u_has_tex > 0.5 ? texture2D(u_tex, tuv).rgb : u_bg;\n"
+    "}\n"
     "\n"
     "void main() {\n"
     "    vec2 uv = v_uv;\n"
     "    float aspect = u_res.x / max(u_res.y, 1.0);\n"
     "    vec2 p = vec2((uv.x - 0.5) * aspect * 0.14, uv.y * 2.0 - 1.0);\n"
     "    float t = u_time;\n"
+    "    float inten = clamp(u_energy * (0.45 + 0.85 * u_bass), 0.0, 1.0);\n"
     "\n"
-    "    /* Lightweight domain-warped fluid flow */\n"
-    "    float w1 = sin(p.x * 2.2 + t * 1.1 + u_bass * 2.0);\n"
-    "    float w2 = cos(p.x * 3.7 - t * 1.5 + w1 * (0.8 + u_mid * 1.4));\n"
-    "    float w3 = sin(p.x * 6.5 + t * 2.3 + w2 * (0.6 + u_high * 1.5));\n"
-    "    float fluid = 0.5 + 0.5 * sin(p.y * 2.4 + w1 * 0.9 + w2 * 0.65 + w3 * 0.35);\n"
+    "    vec3 out_col = u_bg;\n"
+    "    float alpha = 0.0;\n"
     "\n"
-    "    /* Glow concentrated along fluid crest & bottom edge */\n"
-    "    float crest = smoothstep(0.25, 0.95, fluid);\n"
-    "    float edge = 1.0 - smoothstep(0.0, 0.95, abs(uv.y - 0.5) * 1.6);\n"
-    "    float intensity = clamp(u_energy * (0.45 + 0.85 * u_bass), 0.0, 1.0);\n"
+    "    if (u_mode == 1) {\n"
+    "        /* Mode 1: Liquid Wallpaper + Chromatic Beat Shimmer */\n"
+    "        float w1 = sin(p.x * 2.4 + t * 1.4 + u_bass * 2.2);\n"
+    "        float w2 = cos(p.x * 4.1 - t * 1.8 + w1 * (0.7 + u_mid * 1.3));\n"
+    "        vec2 disp = vec2(w1 * 0.005 * (0.3 + u_bass), w2 * 0.08 * (0.2 + u_mid));\n"
+    "        float chroma = 0.0045 * u_high;\n"
+    "        vec3 base;\n"
+    "        base.r = sample_bg(uv + disp + vec2(chroma, 0.0)).r;\n"
+    "        base.g = sample_bg(uv + disp).g;\n"
+    "        base.b = sample_bg(uv + disp - vec2(chroma, 0.0)).b;\n"
+    "        float crest = smoothstep(0.35, 0.98, 0.5 + 0.5 * sin(p.y * 2.3 + w1 + w2 * 0.6));\n"
+    "        vec3 glow = mix(u_col1, u_col2, 0.5 + 0.5 * sin(p.x * 1.8 - t * 0.8));\n"
+    "        out_col = mix(base, glow, crest * 0.38 * inten);\n"
+    "        alpha = clamp(inten * (0.42 + 0.50 * crest), 0.0, 0.92);\n"
+    "    } else if (u_mode == 2) {\n"
+    "        /* Mode 2: Frosted Audio Glass */\n"
+    "        float blur = (0.002 + 0.006 * inten) * (1.0 + u_bass * 0.8);\n"
+    "        float swirl = 0.03 * sin(p.x * 3.0 + t * 1.2) * u_mid;\n"
+    "        vec2 buv = uv + vec2(0.0, swirl);\n"
+    "        vec3 c = sample_bg(buv) * 0.40;\n"
+    "        c += sample_bg(buv + vec2(blur, blur * 2.5)) * 0.15;\n"
+    "        c += sample_bg(buv - vec2(blur, blur * 2.5)) * 0.15;\n"
+    "        c += sample_bg(buv + vec2(-blur, blur * 2.5)) * 0.15;\n"
+    "        c += sample_bg(buv + vec2(blur, -blur * 2.5)) * 0.15;\n"
+    "        vec3 tint = mix(u_bg, u_col1, 0.22 + 0.28 * u_bass);\n"
+    "        out_col = mix(c, tint, 0.28) + u_col2 * (0.10 * u_high);\n"
+    "        alpha = clamp(0.30 + 0.62 * inten, 0.0, 0.92);\n"
+    "    } else if (u_mode == 3) {\n"
+    "        /* Mode 3: Refractive Aurora Ribbon */\n"
+    "        float wave_y = 0.5 + 0.26 * sin(p.x * 2.2 + t * 1.5 + u_bass * 1.8)\n"
+    "                           + 0.12 * cos(p.x * 5.1 - t * 2.1 + u_mid * 2.0);\n"
+    "        float dist = abs(uv.y - wave_y);\n"
+    "        float ribbon = exp(-dist * (7.0 - 3.5 * u_bass));\n"
+    "        vec2 ruv = uv + vec2(0.0, (uv.y - wave_y) * ribbon * 0.18 * (0.4 + u_mid));\n"
+    "        vec3 base = sample_bg(ruv);\n"
+    "        vec3 aurora = mix(u_col1, u_col2, 0.5 + 0.5 * sin(p.x * 2.5 - t + u_high * 2.0));\n"
+    "        out_col = base + aurora * ribbon * (0.55 + 0.75 * inten);\n"
+    "        alpha = clamp(inten * (0.25 + 0.70 * ribbon), 0.0, 0.94);\n"
+    "    }\n"
     "\n"
-    "    vec3 wave_col = mix(u_col1, u_col2, 0.5 + 0.5 * sin(p.x * 1.8 - t * 0.7 + w2));\n"
-    "    vec3 col = mix(u_bg, wave_col, crest * (0.35 + 0.55 * intensity) + edge * 0.15 * u_mid);\n"
-    "    float alpha = clamp(intensity * (0.28 + 0.58 * crest), 0.0, 0.88);\n"
-    "\n"
-    "    gl_FragColor = vec4(col * alpha, alpha);\n"
+    "    gl_FragColor = vec4(out_col * alpha, alpha);\n"
     "}\n";
 
 static GLuint compile_shader(GLenum type, const char *src) {
@@ -226,16 +326,12 @@ static void layer_surface_configure(void *data, struct zwlr_layer_surface_v1 *ls
                                     uint32_t serial, uint32_t w, uint32_t h) {
     struct app_state *st = data;
     zwlr_layer_surface_v1_ack_configure(ls, serial);
-    if (w == 0) w = 1920;
+    if (w == 0) w = 1536;
     if (h == 0) h = BAR_HEIGHT;
-    int rw = (int)w;
-    int rh = (int)h;
-    if (rw < 1) rw = 1;
-    if (rh < 1) rh = 1;
-    st->width = rw;
-    st->height = rh;
+    st->width = (int)w;
+    st->height = (int)h;
     if (st->egl_window) {
-        wl_egl_window_resize(st->egl_window, rw, rh, 0, 0);
+        wl_egl_window_resize(st->egl_window, (int)w, (int)h, 0, 0);
     }
     st->configured = true;
 }
@@ -289,6 +385,7 @@ int main(int argc, char **argv) {
     signal(SIGINT, handle_sigterm);
     signal(SIGTERM, handle_sigterm);
     signal(SIGUSR1, handle_sigusr1);
+    signal(SIGUSR2, handle_sigusr2);
 
     struct app_state st = {0};
     st.width = 1536;
@@ -375,6 +472,12 @@ int main(int argc, char **argv) {
     GLint u_col1 = glGetUniformLocation(prog, "u_col1");
     GLint u_col2 = glGetUniformLocation(prog, "u_col2");
     GLint u_bg = glGetUniformLocation(prog, "u_bg");
+    GLint u_tex = glGetUniformLocation(prog, "u_tex");
+    GLint u_has_tex = glGetUniformLocation(prog, "u_has_tex");
+    GLint u_mode = glGetUniformLocation(prog, "u_mode");
+
+    glActiveTexture(GL_TEXTURE0);
+    glUniform1i(u_tex, 0);
 
     pthread_t tid;
     pthread_create(&tid, NULL, audio_thread, NULL);
@@ -385,9 +488,16 @@ int main(int argc, char **argv) {
     long frame_ns = 1000000000L / fps;
 
     while (g_running) {
-        if (g_reload_colors) {
+        if (g_reload_assets) {
             load_colors();
-            g_reload_colors = 0;
+            load_bg_texture();
+            g_reload_assets = 0;
+            sleeping = false;
+        }
+        if (g_reload_mode) {
+            load_mode();
+            g_reload_mode = 0;
+            sleeping = false;
         }
 
         while (wl_display_prepare_read(st.display) != 0) {
@@ -403,6 +513,17 @@ int main(int argc, char **argv) {
             wl_display_cancel_read(st.display);
         }
 
+        if (g_mode == 0) {
+            if (!sleeping) {
+                glViewport(0, 0, st.width, st.height);
+                glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                eglSwapBuffers(st.egl_display, st.egl_surface);
+                sleeping = true;
+            }
+            continue;
+        }
+
         float energy = atomic_load_explicit(&g_energy, memory_order_relaxed);
         double t = now_sec();
 
@@ -411,7 +532,6 @@ int main(int argc, char **argv) {
             sleeping = false;
         } else if (t - last_active_t > 1.2) {
             if (!sleeping) {
-                /* Draw one clean transparent idle frame, then sleep at 0 FPS */
                 glViewport(0, 0, st.width, st.height);
                 glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
                 glClear(GL_COLOR_BUFFER_BIT);
@@ -431,6 +551,8 @@ int main(int argc, char **argv) {
         glUniform3fv(u_col1, 1, g_col1);
         glUniform3fv(u_col2, 1, g_col2);
         glUniform3fv(u_bg, 1, g_bg);
+        glUniform1f(u_has_tex, g_has_tex);
+        glUniform1i(u_mode, g_mode);
 
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         eglSwapBuffers(st.egl_display, st.egl_surface);
@@ -440,6 +562,7 @@ int main(int argc, char **argv) {
     }
 
     pthread_join(tid, NULL);
+    if (g_tex) glDeleteTextures(1, &g_tex);
     eglDestroySurface(st.egl_display, st.egl_surface);
     wl_egl_window_destroy(st.egl_window);
     eglDestroyContext(st.egl_display, st.egl_context);

@@ -296,6 +296,7 @@ git -C ~/.local/share/chezmoi push origin master
 │   └── uca.xml
 ├── waybar/
 │   ├── scripts/
+│   ├── shader/
 │   ├── config
 │   ├── memento-mori.css
 │   ├── memento-mori.json

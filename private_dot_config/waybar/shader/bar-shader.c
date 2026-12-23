@@ -1,6 +1,8 @@
 #define _POSIX_C_SOURCE 200809L
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
+#include <dirent.h>
+#include <errno.h>
 #include <math.h>
 #include <poll.h>
 #include <pthread.h>
@@ -35,7 +37,7 @@ static _Atomic float g_energy = 0.0f;
 static float g_col1[3] = {0.627f, 0.792f, 0.992f}; /* #A0CAFD */
 static float g_col2[3] = {0.388f, 0.827f, 1.000f}; /* #63D3FF */
 static float g_bg[3] = {0.020f, 0.059f, 0.102f};   /* #050F1A */
-static int g_mode = 1;                             /* 0=Normal, 1=Liquid, 2=Frosted, 3=Aurora */
+static int g_mode = 1;                             /* 0=Normal, 1..N=Shader files */
 static GLuint g_tex = 0;
 static float g_has_tex = 0.0f;
 
@@ -52,6 +54,15 @@ static void handle_sigusr1(int sig) {
 static void handle_sigusr2(int sig) {
     (void)sig;
     g_reload_mode = 1;
+}
+
+static void install_signal(int sig, void (*fn)(int)) {
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = fn;
+    sa.sa_flags = SA_RESTART;
+    sigemptyset(&sa.sa_mask);
+    sigaction(sig, &sa, NULL);
 }
 
 static void parse_hex_color(const char *hex, float out[3]) {
@@ -97,7 +108,7 @@ static void load_mode(void) {
         return;
     }
     int m = 1;
-    if (fscanf(f, "%d", &m) == 1 && m >= 0 && m <= 3) {
+    if (fscanf(f, "%d", &m) == 1 && m >= 0) {
         g_mode = m;
     }
     fclose(f);
@@ -216,79 +227,14 @@ static const char *VERT_SRC =
     "    gl_Position = vec4(a_pos, 0.0, 1.0);\n"
     "}\n";
 
-static const char *FRAG_SRC =
+static const char *FALLBACK_FRAG_SRC =
     "precision mediump float;\n"
     "varying vec2 v_uv;\n"
-    "uniform float u_time;\n"
-    "uniform vec2 u_res;\n"
-    "uniform float u_bass;\n"
-    "uniform float u_mid;\n"
-    "uniform float u_high;\n"
     "uniform float u_energy;\n"
     "uniform vec3 u_col1;\n"
-    "uniform vec3 u_col2;\n"
-    "uniform vec3 u_bg;\n"
-    "uniform sampler2D u_tex;\n"
-    "uniform float u_has_tex;\n"
-    "uniform int u_mode;\n"
-    "\n"
-    "vec3 sample_bg(vec2 uv) {\n"
-    "    /* Flip Y because image rows are top-to-bottom while GL UV.y=1 is top */\n"
-    "    vec2 tuv = vec2(clamp(uv.x, 0.001, 0.999), clamp(1.0 - uv.y, 0.01, 0.99));\n"
-    "    return u_has_tex > 0.5 ? texture2D(u_tex, tuv).rgb : u_bg;\n"
-    "}\n"
-    "\n"
     "void main() {\n"
-    "    vec2 uv = v_uv;\n"
-    "    float aspect = u_res.x / max(u_res.y, 1.0);\n"
-    "    vec2 p = vec2((uv.x - 0.5) * aspect * 0.14, uv.y * 2.0 - 1.0);\n"
-    "    float t = u_time;\n"
-    "    float inten = clamp(pow(max(u_energy, 0.0001), 0.55) * 1.2 + u_bass * 0.35, 0.0, 1.0);\n"
-    "\n"
-    "    vec3 out_col = u_bg;\n"
-    "    float alpha = 0.0;\n"
-    "\n"
-    "    if (u_mode == 1) {\n"
-    "        /* Mode 1: Liquid Wallpaper + Chromatic Beat Shimmer */\n"
-    "        float w1 = sin(p.x * 2.4 + t * 1.4 + u_bass * 2.4);\n"
-    "        float w2 = cos(p.x * 4.1 - t * 1.8 + w1 * (0.7 + u_mid * 1.4));\n"
-    "        vec2 disp = vec2(w1 * 0.006 * (0.35 + u_bass), w2 * 0.09 * (0.25 + u_mid));\n"
-    "        float chroma = 0.005 * (0.2 + u_high);\n"
-    "        vec3 base;\n"
-    "        base.r = sample_bg(uv + disp + vec2(chroma, 0.0)).r;\n"
-    "        base.g = sample_bg(uv + disp).g;\n"
-    "        base.b = sample_bg(uv + disp - vec2(chroma, 0.0)).b;\n"
-    "        float crest = smoothstep(0.30, 0.95, 0.5 + 0.5 * sin(p.y * 2.3 + w1 + w2 * 0.6));\n"
-    "        vec3 glow = mix(u_col1, u_col2, 0.5 + 0.5 * sin(p.x * 1.8 - t * 0.8));\n"
-    "        out_col = mix(base, glow, crest * (0.25 + 0.40 * inten));\n"
-    "        alpha = clamp(0.45 + inten * (0.30 + 0.25 * crest), 0.0, 0.94);\n"
-    "    } else if (u_mode == 2) {\n"
-    "        /* Mode 2: Frosted Audio Glass */\n"
-    "        float blur = (0.003 + 0.007 * inten) * (1.0 + u_bass * 0.8);\n"
-    "        float swirl = 0.04 * sin(p.x * 3.0 + t * 1.2) * (0.2 + u_mid);\n"
-    "        vec2 buv = uv + vec2(0.0, swirl);\n"
-    "        vec3 c = sample_bg(buv) * 0.40;\n"
-    "        c += sample_bg(buv + vec2(blur, blur * 2.5)) * 0.15;\n"
-    "        c += sample_bg(buv - vec2(blur, blur * 2.5)) * 0.15;\n"
-    "        c += sample_bg(buv + vec2(-blur, blur * 2.5)) * 0.15;\n"
-    "        c += sample_bg(buv + vec2(blur, -blur * 2.5)) * 0.15;\n"
-    "        vec3 tint = mix(u_bg, u_col1, 0.25 + 0.35 * u_bass);\n"
-    "        out_col = mix(c, tint, 0.30) + u_col2 * (0.14 * u_high);\n"
-    "        alpha = clamp(0.45 + 0.48 * inten, 0.0, 0.94);\n"
-    "    } else if (u_mode == 3) {\n"
-    "        /* Mode 3: Refractive Aurora Ribbon */\n"
-    "        float wave_y = 0.5 + 0.28 * sin(p.x * 2.2 + t * 1.5 + u_bass * 2.0)\n"
-    "                           + 0.12 * cos(p.x * 5.1 - t * 2.1 + u_mid * 2.2);\n"
-    "        float dist = abs(uv.y - wave_y);\n"
-    "        float ribbon = exp(-dist * (6.0 - 3.0 * u_bass));\n"
-    "        vec2 ruv = uv + vec2(0.0, (uv.y - wave_y) * ribbon * 0.20 * (0.4 + u_mid));\n"
-    "        vec3 base = sample_bg(ruv);\n"
-    "        vec3 aurora = mix(u_col1, u_col2, 0.5 + 0.5 * sin(p.x * 2.5 - t + u_high * 2.0));\n"
-    "        out_col = base + aurora * ribbon * (0.50 + 0.85 * inten);\n"
-    "        alpha = clamp(0.40 + inten * (0.25 + 0.35 * ribbon), 0.0, 0.95);\n"
-    "    }\n"
-    "\n"
-    "    gl_FragColor = vec4(out_col * alpha, alpha);\n"
+    "    float a = clamp(u_energy * 0.8, 0.0, 0.8);\n"
+    "    gl_FragColor = vec4(u_col1 * a, a);\n"
     "}\n";
 
 static GLuint compile_shader(GLenum type, const char *src) {
@@ -300,10 +246,125 @@ static GLuint compile_shader(GLenum type, const char *src) {
     if (!ok) {
         char log[512];
         glGetShaderInfoLog(s, sizeof(log), NULL, log);
-        fprintf(stderr, "Shader error: %s\n", log);
-        exit(1);
+        fprintf(stderr, "Shader compile error: %s\n", log);
+        glDeleteShader(s);
+        return 0;
     }
     return s;
+}
+
+static char *read_file_str(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    long sz = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (sz <= 0 || sz > 256 * 1024) {
+        fclose(f);
+        return NULL;
+    }
+    char *buf = malloc((size_t)sz + 1);
+    if (!buf || fread(buf, 1, (size_t)sz, f) != (size_t)sz) {
+        free(buf);
+        fclose(f);
+        return NULL;
+    }
+    buf[sz] = '\0';
+    fclose(f);
+    return buf;
+}
+
+static bool find_shader_for_mode(int mode, char *out_path, size_t out_sz) {
+    const char *home = getenv("HOME");
+    if (!home) return false;
+    char dir_path[512];
+    snprintf(dir_path, sizeof(dir_path), "%s/.config/waybar/shader/shaders", home);
+    DIR *d = opendir(dir_path);
+    if (!d) return false;
+
+    char prefix[32];
+    snprintf(prefix, sizeof(prefix), "%d-", mode);
+    size_t plen = strlen(prefix);
+    bool found = false;
+    struct dirent *ent;
+    while ((ent = readdir(d)) != NULL) {
+        if (strncmp(ent->d_name, prefix, plen) == 0) {
+            size_t nlen = strlen(ent->d_name);
+            if (nlen > 5 && strcmp(ent->d_name + nlen - 5, ".frag") == 0) {
+                snprintf(out_path, out_sz, "%s/%s", dir_path, ent->d_name);
+                found = true;
+                break;
+            }
+        }
+    }
+    closedir(d);
+    return found;
+}
+
+struct shader_prog {
+    GLuint prog;
+    GLint a_pos;
+    GLint u_time;
+    GLint u_res;
+    GLint u_bass;
+    GLint u_mid;
+    GLint u_high;
+    GLint u_energy;
+    GLint u_col1;
+    GLint u_col2;
+    GLint u_bg;
+    GLint u_tex;
+    GLint u_has_tex;
+};
+
+static bool build_program_for_mode(int mode, struct shader_prog *out) {
+    char path[768];
+    char *frag_src = NULL;
+    if (mode > 0 && find_shader_for_mode(mode, path, sizeof(path))) {
+        frag_src = read_file_str(path);
+    }
+    const char *src = frag_src ? frag_src : FALLBACK_FRAG_SRC;
+    GLuint vs = compile_shader(GL_VERTEX_SHADER, VERT_SRC);
+    GLuint fs = compile_shader(GL_FRAGMENT_SHADER, src);
+    free(frag_src);
+
+    if (!vs || !fs) {
+        if (vs) glDeleteShader(vs);
+        if (fs) glDeleteShader(fs);
+        return false;
+    }
+
+    GLuint prog = glCreateProgram();
+    glAttachShader(prog, vs);
+    glAttachShader(prog, fs);
+    glLinkProgram(prog);
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+
+    GLint ok = 0;
+    glGetProgramiv(prog, GL_LINK_STATUS, &ok);
+    if (!ok) {
+        char log[512];
+        glGetProgramInfoLog(prog, sizeof(log), NULL, log);
+        fprintf(stderr, "Shader link error: %s\n", log);
+        glDeleteProgram(prog);
+        return false;
+    }
+
+    out->prog = prog;
+    out->a_pos = glGetAttribLocation(prog, "a_pos");
+    out->u_time = glGetUniformLocation(prog, "u_time");
+    out->u_res = glGetUniformLocation(prog, "u_res");
+    out->u_bass = glGetUniformLocation(prog, "u_bass");
+    out->u_mid = glGetUniformLocation(prog, "u_mid");
+    out->u_high = glGetUniformLocation(prog, "u_high");
+    out->u_energy = glGetUniformLocation(prog, "u_energy");
+    out->u_col1 = glGetUniformLocation(prog, "u_col1");
+    out->u_col2 = glGetUniformLocation(prog, "u_col2");
+    out->u_bg = glGetUniformLocation(prog, "u_bg");
+    out->u_tex = glGetUniformLocation(prog, "u_tex");
+    out->u_has_tex = glGetUniformLocation(prog, "u_has_tex");
+    return true;
 }
 
 struct app_state {
@@ -382,10 +443,10 @@ int main(int argc, char **argv) {
         if (fps < 5 || fps > 120) fps = DEFAULT_FPS;
     }
 
-    signal(SIGINT, handle_sigterm);
-    signal(SIGTERM, handle_sigterm);
-    signal(SIGUSR1, handle_sigusr1);
-    signal(SIGUSR2, handle_sigusr2);
+    install_signal(SIGINT, handle_sigterm);
+    install_signal(SIGTERM, handle_sigterm);
+    install_signal(SIGUSR1, handle_sigusr1);
+    install_signal(SIGUSR2, handle_sigusr2);
 
     struct app_state st = {0};
     st.width = 1536;
@@ -450,34 +511,12 @@ int main(int argc, char **argv) {
     eglMakeCurrent(st.egl_display, st.egl_surface, st.egl_surface, st.egl_context);
     eglSwapInterval(st.egl_display, 0);
 
-    GLuint vs = compile_shader(GL_VERTEX_SHADER, VERT_SRC);
-    GLuint fs = compile_shader(GL_FRAGMENT_SHADER, FRAG_SRC);
-    GLuint prog = glCreateProgram();
-    glAttachShader(prog, vs);
-    glAttachShader(prog, fs);
-    glLinkProgram(prog);
-    glUseProgram(prog);
-
     const GLfloat quad[] = {-1, -1, 1, -1, -1, 1, 1, 1};
-    GLint a_pos = glGetAttribLocation(prog, "a_pos");
-    glEnableVertexAttribArray((GLuint)a_pos);
-    glVertexAttribPointer((GLuint)a_pos, 2, GL_FLOAT, GL_FALSE, 0, quad);
-
-    GLint u_time = glGetUniformLocation(prog, "u_time");
-    GLint u_res = glGetUniformLocation(prog, "u_res");
-    GLint u_bass = glGetUniformLocation(prog, "u_bass");
-    GLint u_mid = glGetUniformLocation(prog, "u_mid");
-    GLint u_high = glGetUniformLocation(prog, "u_high");
-    GLint u_energy = glGetUniformLocation(prog, "u_energy");
-    GLint u_col1 = glGetUniformLocation(prog, "u_col1");
-    GLint u_col2 = glGetUniformLocation(prog, "u_col2");
-    GLint u_bg = glGetUniformLocation(prog, "u_bg");
-    GLint u_tex = glGetUniformLocation(prog, "u_tex");
-    GLint u_has_tex = glGetUniformLocation(prog, "u_has_tex");
-    GLint u_mode = glGetUniformLocation(prog, "u_mode");
-
-    glActiveTexture(GL_TEXTURE0);
-    glUniform1i(u_tex, 0);
+    struct shader_prog sp = {0};
+    load_mode();
+    if (g_mode > 0) {
+        build_program_for_mode(g_mode, &sp);
+    }
 
     pthread_t tid;
     pthread_create(&tid, NULL, audio_thread, NULL);
@@ -491,11 +530,25 @@ int main(int argc, char **argv) {
         if (g_reload_assets) {
             load_colors();
             load_bg_texture();
+            if (g_mode > 0) {
+                struct shader_prog next_sp = {0};
+                if (build_program_for_mode(g_mode, &next_sp)) {
+                    if (sp.prog) glDeleteProgram(sp.prog);
+                    sp = next_sp;
+                }
+            }
             g_reload_assets = 0;
             sleeping = false;
         }
         if (g_reload_mode) {
             load_mode();
+            if (g_mode > 0) {
+                struct shader_prog next_sp = {0};
+                if (build_program_for_mode(g_mode, &next_sp)) {
+                    if (sp.prog) glDeleteProgram(sp.prog);
+                    sp = next_sp;
+                }
+            }
             g_reload_mode = 0;
             sleeping = false;
         }
@@ -513,7 +566,7 @@ int main(int argc, char **argv) {
             wl_display_cancel_read(st.display);
         }
 
-        if (g_mode == 0) {
+        if (g_mode == 0 || !sp.prog) {
             if (!sleeping) {
                 glViewport(0, 0, st.width, st.height);
                 glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
@@ -542,17 +595,26 @@ int main(int argc, char **argv) {
         }
 
         glViewport(0, 0, st.width, st.height);
-        glUniform1f(u_time, (float)(t - start_t));
-        glUniform2f(u_res, (float)st.width, (float)st.height);
-        glUniform1f(u_bass, atomic_load_explicit(&g_bass, memory_order_relaxed));
-        glUniform1f(u_mid, atomic_load_explicit(&g_mid, memory_order_relaxed));
-        glUniform1f(u_high, atomic_load_explicit(&g_high, memory_order_relaxed));
-        glUniform1f(u_energy, energy);
-        glUniform3fv(u_col1, 1, g_col1);
-        glUniform3fv(u_col2, 1, g_col2);
-        glUniform3fv(u_bg, 1, g_bg);
-        glUniform1f(u_has_tex, g_has_tex);
-        glUniform1i(u_mode, g_mode);
+        glUseProgram(sp.prog);
+        if (sp.a_pos >= 0) {
+            glEnableVertexAttribArray((GLuint)sp.a_pos);
+            glVertexAttribPointer((GLuint)sp.a_pos, 2, GL_FLOAT, GL_FALSE, 0, quad);
+        }
+        if (sp.u_time >= 0) glUniform1f(sp.u_time, (float)(t - start_t));
+        if (sp.u_res >= 0) glUniform2f(sp.u_res, (float)st.width, (float)st.height);
+        if (sp.u_bass >= 0) glUniform1f(sp.u_bass, atomic_load_explicit(&g_bass, memory_order_relaxed));
+        if (sp.u_mid >= 0) glUniform1f(sp.u_mid, atomic_load_explicit(&g_mid, memory_order_relaxed));
+        if (sp.u_high >= 0) glUniform1f(sp.u_high, atomic_load_explicit(&g_high, memory_order_relaxed));
+        if (sp.u_energy >= 0) glUniform1f(sp.u_energy, energy);
+        if (sp.u_col1 >= 0) glUniform3fv(sp.u_col1, 1, g_col1);
+        if (sp.u_col2 >= 0) glUniform3fv(sp.u_col2, 1, g_col2);
+        if (sp.u_bg >= 0) glUniform3fv(sp.u_bg, 1, g_bg);
+        if (sp.u_tex >= 0) {
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, g_tex);
+            glUniform1i(sp.u_tex, 0);
+        }
+        if (sp.u_has_tex >= 0) glUniform1f(sp.u_has_tex, g_has_tex);
 
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         eglSwapBuffers(st.egl_display, st.egl_surface);
@@ -562,6 +624,7 @@ int main(int argc, char **argv) {
     }
 
     pthread_join(tid, NULL);
+    if (sp.prog) glDeleteProgram(sp.prog);
     if (g_tex) glDeleteTextures(1, &g_tex);
     eglDestroySurface(st.egl_display, st.egl_surface);
     wl_egl_window_destroy(st.egl_window);

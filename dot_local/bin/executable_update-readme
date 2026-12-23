@@ -75,6 +75,8 @@ def capture_screenshot(workspace_num: int):
     orig_ws = get_focused_workspace()
     target_ws = get_empty_workspace(workspace_num)
     SCREENSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp_empty = SCREENSHOT_PATH.with_suffix(".empty.png")
+    tmp_btop = SCREENSHOT_PATH.with_suffix(".btop.png")
     switched = False
     proc = None
     con_id = None
@@ -82,16 +84,14 @@ def capture_screenshot(workspace_num: int):
         if orig_ws != str(target_ws):
             run(["swaymsg", "workspace", "number", str(target_ws)])
             switched = True
-            time.sleep(0.35)
+            time.sleep(0.4)
 
-        rect = get_workspace_rect(target_ws) or {"x": 0, "y": 48, "width": 1536, "height": 912}
-        half_w = rect["width"] // 2
-        right_x = rect["x"] + half_w
-        top_y = rect["y"]
-        full_h = rect["height"]
+        # 1. Capture empty workspace (wallpaper + bar)
+        run(["grim", str(tmp_empty)])
 
+        # 2. Open full-screen kitty with btop on the empty workspace and capture
         proc = subprocess.Popen(
-            ["kitty", "--class", "readme_btop", "-o", "font_size=7", "-e", "btop"],
+            ["kitty", "--class", "readme_btop", "-e", "btop"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -103,24 +103,26 @@ def capture_screenshot(workspace_num: int):
             time.sleep(0.1)
 
         if con_id:
-            run([
-                "swaymsg",
-                f"[con_id={con_id}] floating enable, border none, resize set {half_w} {full_h}, move position {right_x} {top_y}",
-            ])
             time.sleep(1.1)
+        run(["grim", str(tmp_btop)])
 
-        tmp_png = SCREENSHOT_PATH.with_suffix(".tmp.png")
-        run(["grim", str(tmp_png)])
+        # 3. Stitch both screenshots side-by-side into a single wide WebP
         from PIL import Image
-        with Image.open(tmp_png) as img:
-            max_w = 1280
-            if img.width > max_w:
-                new_h = int(img.height * (max_w / img.width))
-                img = img.resize((max_w, new_h), Image.Resampling.LANCZOS)
-            img.save(SCREENSHOT_PATH, format="WEBP", quality=82, method=6)
-        tmp_png.unlink(missing_ok=True)
-        print(f"Captured & optimized screenshot -> {SCREENSHOT_PATH}")
+        with Image.open(tmp_empty) as im_left, Image.open(tmp_btop) as im_right:
+            pane_w = 1280
+            pane_h = int(im_left.height * (pane_w / im_left.width))
+            left_resized = im_left.resize((pane_w, pane_h), Image.Resampling.LANCZOS)
+            right_resized = im_right.resize((pane_w, pane_h), Image.Resampling.LANCZOS)
+
+            wide = Image.new("RGB", (pane_w * 2, pane_h))
+            wide.paste(left_resized, (0, 0))
+            wide.paste(right_resized, (pane_w, 0))
+            wide.save(SCREENSHOT_PATH, format="WEBP", quality=82, method=6)
+
+        print(f"Captured & stitched wide screenshot -> {SCREENSHOT_PATH}")
     finally:
+        tmp_empty.unlink(missing_ok=True)
+        tmp_btop.unlink(missing_ok=True)
         if con_id:
             run(["swaymsg", f"[con_id={con_id}] kill"], check=False)
         elif proc and proc.poll() is None:

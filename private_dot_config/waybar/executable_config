@@ -66,7 +66,7 @@
     "custom/player-prev": {
         "format": "{}",
         "return-type": "json",
-        "exec": "playerctl status 2>/dev/null | grep -E 'Playing|Paused' >/dev/null && echo '{\"text\":\"󰒮\",\"class\":\"active\"}' || echo '{\"text\":\"\"}'",
+        "exec": "playerctl -a status 2>/dev/null | grep -qE 'Playing|Paused' && echo '{\"text\":\"󰒮\",\"class\":\"active\"}' || echo '{\"text\":\"\"}'",
         "interval": 1,
         "on-click": "playerctl previous",
         "hide-empty-text": true,
@@ -101,7 +101,7 @@
     "custom/player-next": {
         "format": "{}",
         "return-type": "json",
-        "exec": "playerctl status 2>/dev/null | grep -E 'Playing|Paused' >/dev/null && echo '{\"text\":\"󰒭\",\"class\":\"active\"}' || echo '{\"text\":\"\"}'",
+        "exec": "playerctl -a status 2>/dev/null | grep -qE 'Playing|Paused' && echo '{\"text\":\"󰒭\",\"class\":\"active\"}' || echo '{\"text\":\"\"}'",
         "interval": 1,
         "on-click": "playerctl next",
         "hide-empty-text": true,

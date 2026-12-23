@@ -10,8 +10,7 @@ curr=1
 if [ -f "$MODE_FILE" ]; then
   curr=$(cat "$MODE_FILE" 2>/dev/null || echo 1)
 fi
-[[ "$curr" =~ ^[0-3]$ ]] || curr=1
-next=$(( (curr + 1) % 4 ))
+[ "$curr" = "0" ] && next=1 || next=0
 echo "$next" > "$MODE_FILE"
 
 surface="#050F1A"
@@ -25,14 +24,9 @@ if [ "$next" -eq 0 ]; then
   label="Normal (Solid / Empty Transparent)"
 else
   bg="transparent"
-  case "$next" in
-    1) label="Liquid Wallpaper" ;;
-    2) label="Frosted Audio Glass" ;;
-    3) label="Refractive Aurora" ;;
-  esac
+  label="Refractive Aurora"
 fi
 
-# Update window#waybar background-color cleanly and reload Waybar CSS
 python3 - "$STYLE_CSS" "$bg" <<'PY'
 import re, sys
 from pathlib import Path

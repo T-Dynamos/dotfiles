@@ -123,7 +123,7 @@ window#waybar.hidden {{
 #hardware {{
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
-  border-radius: 18px;
+  border-radius: 12px;
   margin: 10px 4px 10px 10px;
   padding: 4px 8px;
 }}
@@ -170,7 +170,7 @@ window#waybar.hidden {{
   min-width: 0;
   padding: 4px 17px;
   margin: 2px 3px;
-  border-radius: 16px;
+  border-radius: 10px;
   background-color: {pal["surface_container"]};
   color: {pal["on_surface_variant"]};
   border: 1px solid {pal["outline_variant"]};
@@ -213,7 +213,7 @@ window#waybar.hidden {{
   margin: 10px 4px;
   padding: 4px 17px;
   color: {pal["on_surface"]};
-  border-radius: 18px;
+  border-radius: 12px;
   background-color: {pal["surface_container_high"]};
   border: 1px solid {pal["outline_variant"]};
   font-weight: 600;
@@ -231,7 +231,7 @@ window#waybar.hidden {{
 #custom-player-prev.active {{
   margin: 10px 0 10px 4px;
   padding: 4px 8px 4px 12px;
-  border-radius: 18px 0 0 18px;
+  border-radius: 12px 0 0 12px;
   background-color: {pal["surface_container"]};
   color: {pal["on_surface"]};
   border: 1px solid {pal["outline_variant"]};
@@ -271,7 +271,7 @@ window#waybar.hidden {{
 #custom-player-next.active {{
   margin: 10px 4px 10px 0;
   padding: 4px 12px 4px 8px;
-  border-radius: 0 18px 18px 0;
+  border-radius: 0 12px 12px 0;
   background-color: {pal["surface_container"]};
   color: {pal["on_surface"]};
   border: 1px solid {pal["outline_variant"]};
@@ -287,7 +287,7 @@ window#waybar.hidden {{
 
 #mode,
 #custom-recording {{
-  border-radius: 16px;
+  border-radius: 10px;
   margin: 10px 4px;
   padding: 4px 12px;
   color: {pal["on_error_container"]};
@@ -311,7 +311,7 @@ window#waybar.hidden {{
 #quicklinks {{
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
-  border-radius: 18px;
+  border-radius: 12px;
   margin: 10px 10px 10px 4px;
   padding: 4px 8px;
 }}
@@ -405,7 +405,7 @@ window#waybar.hidden {{
 #tray {{
   margin: 10px 10px 10px 4px;
   padding: 2px 10px;
-  border-radius: 16px;
+  border-radius: 10px;
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
 }}

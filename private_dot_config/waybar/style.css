@@ -35,6 +35,7 @@ window#waybar.hidden {
 #hardware {
   background-color: #0A1B2B;
   border: 1px solid #354961;
+  border-left: none;
   border-radius: 0 12px 12px 0;
   margin: 10px 4px 10px 0;
   padding: 4px 8px;
@@ -223,6 +224,7 @@ window#waybar.hidden {
 #quicklinks {
   background-color: #0A1B2B;
   border: 1px solid #354961;
+  border-right: none;
   border-radius: 12px 0 0 12px;
   margin: 10px 0 10px 4px;
   padding: 4px 8px;
@@ -320,6 +322,7 @@ window#waybar.hidden {
   border-radius: 10px 0 0 10px;
   background-color: #0A1B2B;
   border: 1px solid #354961;
+  border-right: none;
 }
 
 /* Status States for Connected Modules */

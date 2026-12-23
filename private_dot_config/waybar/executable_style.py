@@ -123,6 +123,7 @@ window#waybar.hidden {{
 #hardware {{
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
+  border-left: none;
   border-radius: 0 12px 12px 0;
   margin: 10px 4px 10px 0;
   padding: 4px 8px;
@@ -311,6 +312,7 @@ window#waybar.hidden {{
 #quicklinks {{
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
+  border-right: none;
   border-radius: 12px 0 0 12px;
   margin: 10px 0 10px 4px;
   padding: 4px 8px;
@@ -408,6 +410,7 @@ window#waybar.hidden {{
   border-radius: 10px 0 0 10px;
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
+  border-right: none;
 }}
 
 /* Status States for Connected Modules */

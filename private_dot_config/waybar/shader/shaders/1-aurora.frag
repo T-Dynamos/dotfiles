@@ -61,33 +61,35 @@ void main() {
     float h_env = smoothstep(0.01, 0.05, uv.x) * smoothstep(0.99, 0.95, uv.x);
     float mask = v_env * h_env;
 
-    /* Domain-warped organic plasma / aurora FBM */
+    /* Domain-warped organic plasma / aurora FBM with extra squish */
     vec2 q = vec2(
-        fbm(vec2(p.x * 1.4 + t * 0.55, p.y * 0.9 - t * 0.30)),
-        fbm(vec2(p.x * 1.7 - t * 0.45 + 4.2, p.y * 1.1 + t * 0.35))
+        fbm(vec2(p.x * 1.5 + t * 0.55, p.y * 1.1 - t * 0.30)),
+        fbm(vec2(p.x * 1.9 - t * 0.45 + 4.2, p.y * 1.3 + t * 0.35))
     );
-    float n = fbm(vec2(p.x * 1.9 + q.x * (1.5 + bass * 1.8) + t * 0.35,
-                       p.y * 1.2 + q.y * (1.3 + mid * 1.6)));
+    float n = fbm(vec2(p.x * 2.1 + q.x * (2.2 + bass * 2.5) + t * 0.35,
+                       p.y * 1.4 + q.y * (1.9 + mid * 2.2)));
 
-    /* Dual counter-flowing ribbons warped by noise */
-    float w1 = 0.50 + (0.14 + 0.10 * bass) * sin(p.x * 2.0 + t * 1.25 + q.x * 2.6);
-    float w2 = 0.50 + (0.12 + 0.10 * mid)  * cos(p.x * 2.8 - t * 1.05 + q.y * 2.8);
-    float r1 = exp(-pow(uv.y - w1, 2.0) * (18.0 - 6.0 * bass));
-    float r2 = exp(-pow(uv.y - w2, 2.0) * (20.0 - 6.0 * mid));
+    /* Squishy dual counter-flowing ribbons warped by noise */
+    float squish1 = 0.08 * sin(p.x * 3.8 + t * 1.4 + q.y * 3.2);
+    float squish2 = 0.08 * cos(p.x * 4.5 - t * 1.2 + q.x * 3.5);
+    float w1 = 0.50 + (0.16 + 0.12 * bass) * sin(p.x * 2.2 + t * 1.25 + q.x * 3.4) + squish1;
+    float w2 = 0.50 + (0.15 + 0.12 * mid)  * cos(p.x * 3.0 - t * 1.05 + q.y * 3.6) + squish2;
+    float r1 = exp(-pow(uv.y - w1, 2.0) * (16.0 - 6.0 * bass));
+    float r2 = exp(-pow(uv.y - w2, 2.0) * (18.0 - 6.0 * mid));
 
-    float plasma = clamp((r1 + r2 * 0.85) * (0.45 + 0.85 * n), 0.0, 1.0);
+    float plasma = clamp((r1 + r2 * 0.90) * (0.50 + 0.95 * n), 0.0, 1.0);
 
     /* Rich saturated Material You colors (no whitewash) */
     vec3 c1 = boost_sat(u_col1, 1.85);
     vec3 c2 = boost_sat(u_col2, 1.85);
-    vec3 col_mix = mix(c1, c2, clamp(q.x * 0.9 + 0.35 * sin(p.x * 1.5 - t * 0.5), 0.0, 1.0));
+    vec3 col_mix = mix(c1, c2, clamp(q.x * 0.95 + 0.35 * sin(p.x * 1.6 - t * 0.5), 0.0, 1.0));
     vec3 aurora_col = col_mix * (0.75 + 0.45 * plasma);
 
     /* Subtle cinematic film grain */
     float grain = (hash(gl_FragCoord.xy + vec2(t * 37.0, t * 19.0)) - 0.5) * (0.025 + 0.035 * high);
 
-    float glow = plasma * mask * (0.45 + 0.65 * inten);
-    vec3 out_col = mix(u_bg, aurora_col, clamp(glow, 0.0, 0.90));
+    float glow = plasma * mask * (0.35 + 0.70 * inten);
+    vec3 out_col = mix(u_bg, aurora_col, clamp(glow, 0.0, 0.92));
     out_col += grain * (0.20 + 0.80 * mask * inten);
 
     gl_FragColor = vec4(clamp(out_col, 0.0, 1.0), 1.0);

@@ -718,20 +718,21 @@ int main(int argc, char **argv) {
         double dt = t - prev_t;
         if (dt < 0.0 || dt > 0.25) dt = 1.0 / (double)fps;
         prev_t = t;
-        phase = fmod(phase + dt * (1.4 + 2.2 * (double)fminf(1.0f, energy * 1.6f) + 4.5 * (double)powf(bass_val, 1.3f)), 6283.185);
 
+        bool is_silent = false;
         if (energy > 0.0025f) {
             last_active_t = t;
             sleeping = false;
+            phase = fmod(phase + dt * (1.4 + 2.2 * (double)fminf(1.0f, energy * 1.6f) + 4.5 * (double)powf(bass_val, 1.3f)), 6283.185);
         } else if (t - last_active_t > 1.2) {
-            if (!sleeping) {
-                glViewport(0, 0, st.width, st.height);
-                glClearColor(g_bg[0], g_bg[1], g_bg[2], 1.0f);
-                glClear(GL_COLOR_BUFFER_BIT);
-                eglSwapBuffers(st.egl_display, st.egl_surface);
-                sleeping = true;
+            if (sleeping) {
+                continue;
             }
-            continue;
+            /* Render one calm static aurora frame at current phase, then sleep at 0 FPS */
+            is_silent = true;
+            sleeping = true;
+        } else {
+            phase = fmod(phase + dt * (1.4 + 2.2 * (double)fminf(1.0f, energy * 1.6f) + 4.5 * (double)powf(bass_val, 1.3f)), 6283.185);
         }
 
         glViewport(0, 0, st.width, st.height);
@@ -742,10 +743,10 @@ int main(int argc, char **argv) {
         }
         if (sp.u_time >= 0) glUniform1f(sp.u_time, (float)phase);
         if (sp.u_res >= 0) glUniform2f(sp.u_res, (float)st.width, (float)st.height);
-        if (sp.u_bass >= 0) glUniform1f(sp.u_bass, atomic_load_explicit(&g_bass, memory_order_relaxed));
-        if (sp.u_mid >= 0) glUniform1f(sp.u_mid, atomic_load_explicit(&g_mid, memory_order_relaxed));
-        if (sp.u_high >= 0) glUniform1f(sp.u_high, atomic_load_explicit(&g_high, memory_order_relaxed));
-        if (sp.u_energy >= 0) glUniform1f(sp.u_energy, energy);
+        if (sp.u_bass >= 0) glUniform1f(sp.u_bass, is_silent ? 0.0f : bass_val);
+        if (sp.u_mid >= 0) glUniform1f(sp.u_mid, is_silent ? 0.0f : atomic_load_explicit(&g_mid, memory_order_relaxed));
+        if (sp.u_high >= 0) glUniform1f(sp.u_high, is_silent ? 0.0f : atomic_load_explicit(&g_high, memory_order_relaxed));
+        if (sp.u_energy >= 0) glUniform1f(sp.u_energy, is_silent ? 0.0f : energy);
         if (sp.u_col1 >= 0) glUniform3fv(sp.u_col1, 1, g_col1);
         if (sp.u_col2 >= 0) glUniform3fv(sp.u_col2, 1, g_col2);
         if (sp.u_bg >= 0) glUniform3fv(sp.u_bg, 1, g_bg);

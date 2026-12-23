@@ -186,7 +186,6 @@ window#waybar.hidden {{
 
 #mpris.playing {{
   color: {pal["on_surface"]};
-  background-color: {pal["surface_container_high"]};
 }}
 
 #mpris.paused {{

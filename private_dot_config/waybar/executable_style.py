@@ -309,12 +309,20 @@ window#waybar.hidden {{
    -> custom-brightness -> backlight -> custom-battery-time
    -> power-profiles-daemon -> battery
    ========================================================== */
-#net,
-#quicklinks {{
+#net {{
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
   border-radius: 12px;
   margin: 10px 4px;
+  padding: 4px 8px;
+}}
+
+#quicklinks {{
+  background-color: {pal["surface_container"]};
+  border: 1px solid {pal["outline_variant"]};
+  border-right: none;
+  border-radius: 12px 0 0 12px;
+  margin: 10px 0 10px 4px;
   padding: 4px 8px;
 }}
 
@@ -406,12 +414,11 @@ window#waybar.hidden {{
 }}
 
 #tray {{
-  margin: 10px 0 10px 4px;
+  margin: 10px 4px;
   padding: 2px 10px;
-  border-radius: 10px 0 0 10px;
+  border-radius: 10px;
   background-color: {pal["surface_container"]};
   border: 1px solid {pal["outline_variant"]};
-  border-right: none;
 }}
 
 /* Status States for Connected Modules */

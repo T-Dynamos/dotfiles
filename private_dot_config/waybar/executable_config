@@ -13,9 +13,9 @@
         "custom/clock"
     ],
     "modules-right": [
+        "tray",
         "group/net",
-        "group/quicklinks",
-        "tray"
+        "group/quicklinks"
     ],
     "group/hardware": {
         "orientation": "horizontal",

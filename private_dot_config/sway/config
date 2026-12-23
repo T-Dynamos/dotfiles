@@ -210,13 +210,13 @@ bindsym Print mode "󰹑  [ S | W | R ]"
 mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None" {
 
     # No audio
-    bindsym n mode "default", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && (gpu-screen-recorder -w "$region" -c mp4 -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4" & sleep 0.1 && pkill -RTMIN+12 waybar)'
+    bindsym n mode "default", exec bash ~/.config/sway/scripts/record.sh start none
 
     # Output audio
-    bindsym o mode "default", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && (gpu-screen-recorder -w "$region" -c mp4 -a default_output -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4" & sleep 0.1 && pkill -RTMIN+12 waybar)'
+    bindsym o mode "default", exec bash ~/.config/sway/scripts/record.sh start sys
 
     # Input + output audio
-    bindsym y mode "default", exec sh -c 'region=$(slurp -f "%wx%h+%x+%y") && (gpu-screen-recorder -w "$region" -c mp4 -a "default_output|default_input" -o "$HOME/Videos/$(date +%Y-%m-%d_%H-%M-%S).mp4" & sleep 0.1 && pkill -RTMIN+12 waybar)'
+    bindsym y mode "default", exec bash ~/.config/sway/scripts/record.sh start mic
 
     # Cancel
     bindsym Escape mode "default"
@@ -224,7 +224,7 @@ mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None" {
 
 
 # Start or stop recording
-bindsym $mod+shift+r exec sh -c 'if pgrep -f "^gpu-screen-recorder" >/dev/null; then pkill -SIGINT -f "^gpu-screen-recorder" && sleep 0.2 && pkill -RTMIN+12 waybar; else swaymsg '\''mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None"'\''; fi'
+bindsym $mod+shift+r exec bash ~/.config/sway/scripts/record.sh toggle
 
 bar {
     position top

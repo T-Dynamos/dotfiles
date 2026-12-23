@@ -26,6 +26,7 @@ exec firefox
 exec python3 ~/.config/sway/tablet-pad-listener
 
 bindsym $mod+Shift+n exec swaync-client -t -sw
+bindsym $mod+n exec swaync-client -C
 bindsym $mod+Shift+x exec LANG=POSIX woomer
 bindsym XF86PowerOff exec echo Hellow
 

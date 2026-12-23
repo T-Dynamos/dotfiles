@@ -48,6 +48,7 @@ Applying with chezmoi runs `run_onchange_before_install-packages.sh` to install 
 | `Super + Shift + m` | Toggle Waybar Aurora shader (`Normal` / `Aurora`) |
 | `Super + Shift + w` | Fetch random wallpaper |
 | `Super + Shift + n` | Toggle notifications (`swaync`) |
+| `Super + n` | Clear all notifications |
 | `Super + Shift + p` | Color picker (`hyprpicker`) |
 | `Super + Shift + x` | Screen magnifier (`woomer`) |
 | `F4` | Mute/unmute default microphone |

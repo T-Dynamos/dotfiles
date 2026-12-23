@@ -55,6 +55,16 @@ ARCH_PACKAGES=(
   python-pillow
   go
 
+  # Bar shader build & Wayland/GL/PipeWire runtime
+  gcc
+  pkgconf
+  wayland
+  wayland-protocols
+  wlr-protocols
+  libglvnd
+  mesa
+  pipewire
+
   # Local AI stack
   llama-cpp
   ggml-vulkan

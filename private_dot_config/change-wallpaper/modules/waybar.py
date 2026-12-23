@@ -210,13 +210,21 @@ window#waybar.hidden {{
   color: {pal["primary"]};
 }}
 
-#mode {{
+#mode,
+#custom-recording {{
   border-radius: 16px;
   margin: 10px 4px;
-  padding: 4px 10px;
-  color: {pal["on_surface"]};
+  padding: 4px 12px;
+  color: {pal["on_error_container"]};
   background-color: {pal["surface_container"]};
-  border: 1px solid {pal["outline_variant"]};
+  border: 1px solid {pal["error"]};
+  font-weight: 600;
+}}
+
+#custom-recording.empty {{
+  padding: 0;
+  margin: 0;
+  border: none;
 }}
 
 /* ==========================================================
@@ -261,6 +269,17 @@ window#waybar.hidden {{
 #quicklinks #pulseaudio {{
   padding-left: 9px;
   padding-right: 9px;
+}}
+
+#quicklinks #custom-mic {{
+  padding-left: 4px;
+  padding-right: 9px;
+  color: {pal["error"]};
+}}
+
+#quicklinks #custom-mic.empty {{
+  padding: 0;
+  margin: 0;
 }}
 
 #quicklinks #custom-brightness {{

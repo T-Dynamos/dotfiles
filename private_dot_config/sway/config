@@ -100,7 +100,7 @@ for_window [class="mpv"] floating enable, border pixel 2
 bindsym $mod+j output eDP-1 toggle
 
 # App launcher (Wofi) & Bar Shader toggle
-bindsym $mod+Shift+m exec bash ~/.config/waybar/shader/cycle-mode.sh
+bindsym $mod+Shift+m exec python3 ~/.config/waybar/shader/cycle-mode.py
 bindsym $mod+d exec pkill wofi || wofi --show drun
 
 bindsym $mod+Return exec $term
@@ -112,8 +112,8 @@ bindsym $mod+l exec swaylock
 bindsym $mod+Shift+l exec sh -c 'swaylock -f && systemctl suspend'
 bindsym $mod+Shift+p exec hyprpicker --render-inactive --autocopy
 bindsym $mod+Shift+w exec /home/tdynamos/.local/bin/random-wallpaper
-bindsym  --whole-window button8 exec bash ~/.config/sway/scripts/media.sh play-pause
-bindsym  --whole-window button9 exec bash ~/.config/sway/scripts/media.sh next
+bindsym  --whole-window button8 exec python3 ~/.config/sway/scripts/media.py play-pause
+bindsym  --whole-window button9 exec python3 ~/.config/sway/scripts/media.py next
 
 #SWAY
 floating_modifier $mod normal
@@ -184,15 +184,15 @@ mode "󰹑  [ S | W | R ]" {
     bindsym Escape mode "default"
 }
 
-bindsym XF86AudioPlay exec bash ~/.config/sway/scripts/media.sh play-pause
-bindsym XF86AudioNext exec bash ~/.config/sway/scripts/media.sh next
-bindsym XF86AudioPrev exec bash ~/.config/sway/scripts/media.sh previous
+bindsym XF86AudioPlay exec python3 ~/.config/sway/scripts/media.py play-pause
+bindsym XF86AudioNext exec python3 ~/.config/sway/scripts/media.py next
+bindsym XF86AudioPrev exec python3 ~/.config/sway/scripts/media.py previous
 
 # ThinkPad F9 (notification/msg), F10 (pickup), F11 (hangup) media controls
-bindsym XF86NotificationCenter exec bash ~/.config/sway/scripts/media.sh play-pause
-bindsym XF86Messenger exec bash ~/.config/sway/scripts/media.sh play-pause
-bindsym XF86PickupPhone exec bash ~/.config/sway/scripts/media.sh next
-bindsym XF86HangupPhone exec bash ~/.config/sway/scripts/media.sh previous
+bindsym XF86NotificationCenter exec python3 ~/.config/sway/scripts/media.py play-pause
+bindsym XF86Messenger exec python3 ~/.config/sway/scripts/media.py play-pause
+bindsym XF86PickupPhone exec python3 ~/.config/sway/scripts/media.py next
+bindsym XF86HangupPhone exec python3 ~/.config/sway/scripts/media.py previous
 
 
 # Special keys to adjust volume via pamixer (capped at 100%)
@@ -212,13 +212,13 @@ bindsym Print mode "󰹑  [ S | W | R ]"
 mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None" {
 
     # No audio
-    bindsym n mode "default", exec bash ~/.config/sway/scripts/record.sh start none
+    bindsym n mode "default", exec python3 ~/.config/sway/scripts/record.py start none
 
     # Output audio
-    bindsym o mode "default", exec bash ~/.config/sway/scripts/record.sh start sys
+    bindsym o mode "default", exec python3 ~/.config/sway/scripts/record.py start sys
 
     # Input + output audio
-    bindsym y mode "default", exec bash ~/.config/sway/scripts/record.sh start mic
+    bindsym y mode "default", exec python3 ~/.config/sway/scripts/record.py start mic
 
     # Cancel
     bindsym Escape mode "default"
@@ -226,7 +226,7 @@ mode "󰑊 Audio: [y] Mic+Sys  [o] Sys  [n] None" {
 
 
 # Start or stop recording
-bindsym $mod+shift+r exec bash ~/.config/sway/scripts/record.sh toggle
+bindsym $mod+shift+r exec python3 ~/.config/sway/scripts/record.py toggle
 
 bar {
     position top

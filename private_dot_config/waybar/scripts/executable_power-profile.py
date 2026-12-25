@@ -11,7 +11,7 @@ import sys
 BOOST_PATH = Path("/sys/devices/system/cpu/cpufreq/boost")
 ORDER = ["ultra-saver", "power-saver", "balanced", "performance"]
 ICONS = {
-    "ultra-saver": "<span color='#2DD4BF'>󰳗</span>",
+    "ultra-saver": "<span color='#2DD4BF'>\U000f1055</span>",
     "power-saver": "<span color='#52DF9A'></span>",
     "balanced": "<span color='#63D3FF'></span>",
     "performance": "<span color='#FF716C'></span>",

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import subprocess
 import sys
+import time
 
 
 def pick_player():
@@ -26,6 +27,8 @@ def main():
     player = pick_player()
     cmd = ["playerctl", "-p", player, action] if player else ["playerctl", action]
     subprocess.run(cmd, check=False)
+    time.sleep(0.06)
+    subprocess.run(["pkill", "-RTMIN+13", "waybar"], stderr=subprocess.DEVNULL, check=False)
 
 
 if __name__ == "__main__":

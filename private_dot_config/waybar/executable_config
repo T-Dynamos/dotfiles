@@ -68,6 +68,7 @@
         "return-type": "json",
         "exec": "playerctl -a status 2>/dev/null | grep -qE 'Playing|Paused' && echo '{\"text\":\"󰒮\",\"class\":\"active\"}' || echo '{\"text\":\"\"}'",
         "interval": 1,
+        "signal": 13,
         "on-click": "python3 ~/.config/sway/scripts/media.py previous",
         "hide-empty-text": true,
         "tooltip": false
@@ -77,6 +78,7 @@
         "return-type": "json",
         "exec": "python3 /home/tdynamos/.config/waybar/scripts/player.py",
         "interval": 1,
+        "signal": 13,
         "hide-empty-text": true,
         "on-click": "python3 ~/.config/sway/scripts/media.py play-pause",
         "on-click-right": "python3 ~/.config/sway/scripts/media.py next",
@@ -89,6 +91,7 @@
         "return-type": "json",
         "exec": "playerctl -a status 2>/dev/null | grep -qE 'Playing|Paused' && echo '{\"text\":\"󰒭\",\"class\":\"active\"}' || echo '{\"text\":\"\"}'",
         "interval": 1,
+        "signal": 13,
         "on-click": "python3 ~/.config/sway/scripts/media.py next",
         "hide-empty-text": true,
         "tooltip": false

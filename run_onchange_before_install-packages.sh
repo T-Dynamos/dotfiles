@@ -169,6 +169,12 @@ auth include login
 EOF
 fi
 
+# Allow wheel group to toggle CPU boost for Waybar's ultra-saver power profile
+if [ ! -f /etc/tmpfiles.d/cpu-boost.conf ]; then
+  echo 'z /sys/devices/system/cpu/cpufreq/boost 0664 root wheel -' | sudo tee /etc/tmpfiles.d/cpu-boost.conf >/dev/null
+  sudo systemd-tmpfiles --create /etc/tmpfiles.d/cpu-boost.conf || true
+fi
+
 # Allow wheel group to cycle battery charge_behaviour without sudo
 UDEV_BATTERY_RULE='/etc/udev/rules.d/99-battery-charge-behaviour.rules'
 UDEV_BATTERY_CONTENT='SUBSYSTEM=="power_supply", KERNEL=="BAT0", ACTION=="add|change", RUN+="/usr/bin/chgrp wheel /sys/class/power_supply/BAT0/charge_behaviour", RUN+="/usr/bin/chmod 0664 /sys/class/power_supply/BAT0/charge_behaviour"'

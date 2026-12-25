@@ -16,6 +16,7 @@ set $browser firefox
 
 exec swaync
 exec mpd-mpris
+exec powerprofilesctl set power-saver
 exec_always sh -c 'pgrep -x bar-shader >/dev/null || ~/.config/waybar/shader/bar-shader'
 exec /home/tdynamos/.local/bin/phylax
 exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway XDG_SESSION_TYPE=wayland XDG_SESSION_ID MOZ_ENABLE_WAYLAND QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION QT_SCALE_FACTOR_ROUNDING_POLICY QT_AUTO_SCREEN_SCALE_FACTOR GDK_BACKEND SDL_VIDEODRIVER CLUTTER_BACKEND ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING

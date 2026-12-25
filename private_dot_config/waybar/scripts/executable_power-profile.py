@@ -8,43 +8,72 @@ from pathlib import Path
 import subprocess
 import sys
 
-ORDER = ["power-saver", "balanced", "performance"]
+BOOST_PATH = Path("/sys/devices/system/cpu/cpufreq/boost")
+ORDER = ["ultra-saver", "power-saver", "balanced", "performance"]
 ICONS = {
+    "ultra-saver": "<span color='#2DD4BF'>󰾆</span>",
     "power-saver": "<span color='#52DF9A'></span>",
     "balanced": "<span color='#63D3FF'></span>",
     "performance": "<span color='#FF716C'></span>",
 }
 
 
+def get_boost():
+    try:
+        if BOOST_PATH.exists():
+            return BOOST_PATH.read_text().strip() == "1"
+    except Exception:
+        pass
+    return True
+
+
+def set_boost(enabled: bool):
+    val = "1" if enabled else "0"
+    try:
+        BOOST_PATH.write_text(val)
+        return
+    except PermissionError:
+        pass
+    subprocess.run(
+        ["sudo", "-n", "sh", "-c", f"echo {val} > {BOOST_PATH}"],
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+
+
 def get_profile():
+    base = "balanced"
     state_file = Path("/var/lib/power-profiles-daemon/state.ini")
     if state_file.exists():
         try:
             for line in state_file.read_text().splitlines():
                 if line.startswith("Profile="):
                     val = line.split("=", 1)[1].strip()
-                    if val in ORDER:
-                        return val
+                    if val in ("power-saver", "balanced", "performance"):
+                        base = val
+                        break
+        except Exception:
+            pass
+    else:
+        try:
+            res = subprocess.run(
+                [
+                    "gdbus", "call", "--system", "--dest", "net.hadess.PowerProfiles",
+                    "--object-path", "/net/hadess/PowerProfiles",
+                    "--method", "org.freedesktop.DBus.Properties.Get",
+                    "net.hadess.PowerProfiles", "ActiveProfile"
+                ],
+                capture_output=True, text=True, timeout=1
+            )
+            val = res.stdout.strip().strip("(),<>'\" ")
+            if val in ("power-saver", "balanced", "performance"):
+                base = val
         except Exception:
             pass
 
-    try:
-        res = subprocess.run(
-            [
-                "gdbus", "call", "--system", "--dest", "net.hadess.PowerProfiles",
-                "--object-path", "/net/hadess/PowerProfiles",
-                "--method", "org.freedesktop.DBus.Properties.Get",
-                "net.hadess.PowerProfiles", "ActiveProfile"
-            ],
-            capture_output=True, text=True, timeout=1
-        )
-        val = res.stdout.strip().strip("(),<>'\" ")
-        if val in ORDER:
-            return val
-    except Exception:
-        pass
-
-    return "balanced"
+    if base == "power-saver" and not get_boost():
+        return "ultra-saver"
+    return base
 
 
 def cycle_profile():
@@ -53,8 +82,14 @@ def cycle_profile():
         idx = ORDER.index(curr)
         nxt = ORDER[(idx + 1) % len(ORDER)]
     except ValueError:
-        nxt = "balanced"
-    subprocess.run(["powerprofilesctl", "set", nxt], check=False)
+        nxt = "power-saver"
+
+    if nxt == "ultra-saver":
+        subprocess.run(["powerprofilesctl", "set", "power-saver"], check=False)
+        set_boost(False)
+    else:
+        set_boost(True)
+        subprocess.run(["powerprofilesctl", "set", nxt], check=False)
 
 
 def get_battery_time():

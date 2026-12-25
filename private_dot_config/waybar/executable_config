@@ -82,9 +82,7 @@
         "hide-empty-text": true,
         "on-click": "python3 ~/.config/sway/scripts/media.py play-pause",
         "on-click-right": "python3 ~/.config/sway/scripts/media.py next",
-        "on-click-middle": "python3 ~/.config/sway/scripts/media.py previous",
-        "on-scroll-up": "python3 ~/.config/sway/scripts/media.py next",
-        "on-scroll-down": "python3 ~/.config/sway/scripts/media.py previous"
+        "on-click-middle": "python3 ~/.config/sway/scripts/media.py previous"
     },
     "custom/player-next": {
         "format": "{}",

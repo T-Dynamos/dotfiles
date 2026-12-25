@@ -5,7 +5,7 @@ action="${1:-play-pause}"
 
 pick_player() {
   local p status paused=""
-  while IFS=$'\t' read -r p status; do
+  while IFS='|' read -r p status; do
     [ -z "$p" ] && continue
     if [ "$status" = "Playing" ]; then
       echo "$p"
@@ -13,7 +13,7 @@ pick_player() {
     elif [ "$status" = "Paused" ] && [ -z "$paused" ]; then
       paused="$p"
     fi
-  done < <(playerctl -a metadata --format '{{playerName}}\t{{status}}' 2>/dev/null || true)
+  done < <(playerctl -a metadata --format '{{playerName}}|{{status}}' 2>/dev/null || true)
 
   if [ -n "$paused" ]; then
     echo "$paused"

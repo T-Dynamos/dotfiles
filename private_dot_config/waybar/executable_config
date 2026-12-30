@@ -51,9 +51,9 @@
       "tooltip": false
     },
     "custom/temperature": {
-      "interval": 1,
+      "interval": 2,
       "return-type": "json",
-      "exec": "python3 /home/tdynamos/.config/waybar/scripts/temperature.py",
+      "exec": "python3 /home/tdynamos/.config/waybar/scripts/hw-power.py temp",
       "tooltip": true
     },
     "group/player": {
@@ -193,11 +193,11 @@
         "tooltip-format": "Microphone muted (click to unmute)"
     },
     "custom/power-profile": {
-        "exec": "python3 /home/tdynamos/.config/waybar/scripts/power-profile.py",
+        "exec": "python3 /home/tdynamos/.config/waybar/scripts/hw-power.py power",
         "return-type": "json",
-        "interval": 1,
+        "interval": 2,
         "signal": 8,
-        "on-click": "python3 /home/tdynamos/.config/waybar/scripts/power-profile.py cycle && pkill -RTMIN+8 waybar",
+        "on-click": "python3 /home/tdynamos/.config/waybar/scripts/hw-power.py cycle && pkill -RTMIN+8 waybar",
         "tooltip": true
     },
     "custom/powerbank": {

@@ -38,11 +38,14 @@ The Waybar power profile switcher cycles through five modes:
 | `performance` | Stock `powerprofilesctl` `performance` |
 | `ultra-performance` | `performance` + CPU boost on + `ryzenadj` (`40W` STAPM / `40W` fast / `35W` slow / `90°C` core / `48°C` skin) + background watchdog |
 
-Additional behaviour in `power-profile.py` and `ryzenadj-monitor.py`:
+All power profile, thermal, and RyzenAdj watchdog logic lives in a single script: `~/.config/waybar/scripts/hw-power.py` (`power`, `temp`, `cycle`, `monitor`).
 
 - **Stock limit snapshot/restore:** Entering `ultra-saver` or `ultra-performance` from a normal profile snapshots current limits to `~/.cache/ryzenadj-stock.json` and restores them when switching back.
-- **Background watchdog (`ryzenadj-monitor.py`):** Runs while `ultra-performance` is active (single-instance PID file at `~/.cache/ryzenadj-monitor.pid`). It polls `ryzenadj -i` every `5s`; if the EC overwrites any limit, it sends a `notify-send` alert (with icons), waits `3s`, verifies `ultra-performance` is still active, reapplies the limits, and confirms via notification. Cooldown (`15s`) and exponential backoff (up to `60s`) prevent tight loops.
-- **Live hover tooltip & styling:** Shows the active profile, CPU boost state, limit status (`✔ Applied` / `⚠ Overwritten` with an `overwritten` CSS class), live STAPM/Fast/Slow PPT and Core/Skin temps (cached `3s` in `~/.cache/ryzenadj-status.json`), watchdog status, and battery ETA. `style.py` includes `#quicklinks #custom-power-profile.ultra-saver` (`#2DD4BF`).
+- **Background watchdog (`hw-power.py monitor`):** Runs while `ultra-performance` is active (single-instance PID file at `~/.cache/ryzenadj-monitor.pid`). It polls `ryzenadj -i` every `5s`; if the EC overwrites any limit, it sends an auto-expiring (`4s` / `6s` critical), transient, replace-in-place `notify-send` alert with icons, waits `3s`, verifies `ultra-performance` is still active, reapplies the limits, and confirms via notification. Cooldown (`15s`) and exponential backoff (up to `60s`) prevent tight loops.
+- **Live hover tooltips & styling:**
+  - `hw-power.py power` shows the active profile, CPU boost state, limit status (`✔ Applied` / `⚠ Overwritten` with an `overwritten` CSS class), live STAPM/Fast/Slow PPT and Core/Skin temps, watchdog status, and battery ETA.
+  - `hw-power.py temp` dynamically discovers `hwmon` sensors and shows thermal/throttle status driven by Body/Skin (`STT APU`) headroom, plus CPU (`Tctl`), GPU, NVMe, Wi-Fi, fan RPM, and power draw (`warning` / `critical` CSS classes).
+  - Both share a single `3s` `ryzenadj -i` cache at `~/.cache/ryzenadj-status.json` and poll every `2s`. `style.py` includes `#quicklinks #custom-power-profile.ultra-saver` (`#2DD4BF`).
 
 If setting up manually on an AMD laptop:
 

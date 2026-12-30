@@ -57,10 +57,24 @@ def _sleep_interruptible(seconds: float) -> bool:
     return False
 
 
-def notify(title: str, body: str, urgency: str = "normal", icon: str = "utilities-system-monitor"):
+NOTIFY_EXPIRE_MS = 4000
+NOTIFY_REPLACE_ID = 91042
+
+
+def notify(title: str, body: str, urgency: str = "normal", icon: str = "utilities-system-monitor", timeout_ms: int = NOTIFY_EXPIRE_MS):
     try:
         subprocess.run(
-            ["notify-send", "-u", urgency, "-i", icon, "-a", "RyzenAdj Monitor", title, body],
+            [
+                "notify-send",
+                "-u", urgency,
+                "-i", icon,
+                "-t", str(timeout_ms),
+                "-r", str(NOTIFY_REPLACE_ID),
+                "-e",
+                "-a", "RyzenAdj Monitor",
+                title,
+                body,
+            ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             check=False,
@@ -238,6 +252,7 @@ def main():
                     f"Limits still drifted after reapply. Backing off for {next_wait}s.",
                     urgency="critical",
                     icon="dialog-error",
+                    timeout_ms=6000,
                 )
 
             if not _sleep_interruptible(POLL_INTERVAL):

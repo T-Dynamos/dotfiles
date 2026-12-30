@@ -21,7 +21,7 @@
         "modules": [
             "cpu",
             "custom/gpu",
-            "temperature",
+            "custom/temperature",
             "memory"
         ]
     },
@@ -50,10 +50,11 @@
       "hide-empty-text": true,
       "tooltip": false
     },
-    "temperature": {
+    "custom/temperature": {
       "interval": 1,
-      "hwmon-path": ["/sys/class/hwmon/hwmon3/temp1_input"],
-      "format": "{temperatureC}°C "
+      "return-type": "json",
+      "exec": "python3 /home/tdynamos/.config/waybar/scripts/temperature.py",
+      "tooltip": true
     },
     "group/player": {
         "orientation": "horizontal",

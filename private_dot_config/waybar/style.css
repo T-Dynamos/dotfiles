@@ -7,7 +7,7 @@
 }
 
 window#waybar {
-  background-color: #060E1B;
+  background-color: transparent;
   transition-property: background-color;
   transition-duration: 0.25s;
 }
@@ -30,7 +30,7 @@ window#waybar.hidden {
 
 /* ==========================================================
    LEFT MODULE CLUSTER (Clean Material 3 Container)
-   group/hardware: cpu -> custom/gpu -> temperature -> memory
+   group/hardware: cpu -> custom/gpu -> custom/temperature -> memory
    ========================================================== */
 #hardware {
   background-color: #0D1A2C;
@@ -60,9 +60,18 @@ window#waybar.hidden {
   padding-right: 9px;
 }
 
+#hardware #custom-temperature,
 #hardware #temperature {
   padding-left: 9px;
   padding-right: 9px;
+}
+
+#hardware #custom-temperature.warning {
+  color: #FFB3B0;
+}
+
+#hardware #custom-temperature.critical {
+  color: #FF4D4D;
 }
 
 #hardware #memory {

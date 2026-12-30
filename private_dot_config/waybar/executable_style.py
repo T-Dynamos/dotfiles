@@ -118,7 +118,7 @@ window#waybar.hidden {{
 
 /* ==========================================================
    LEFT MODULE CLUSTER (Clean Material 3 Container)
-   group/hardware: cpu -> custom/gpu -> temperature -> memory
+   group/hardware: cpu -> custom/gpu -> custom/temperature -> memory
    ========================================================== */
 #hardware {{
   background-color: {pal["surface_container"]};
@@ -148,9 +148,18 @@ window#waybar.hidden {{
   padding-right: 9px;
 }}
 
+#hardware #custom-temperature,
 #hardware #temperature {{
   padding-left: 9px;
   padding-right: 9px;
+}}
+
+#hardware #custom-temperature.warning {{
+  color: {pal["peach"]};
+}}
+
+#hardware #custom-temperature.critical {{
+  color: #FF4D4D;
 }}
 
 #hardware #memory {{

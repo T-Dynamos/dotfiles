@@ -24,7 +24,49 @@ Arch Linux + Sway desktop managed with [chezmoi](https://www.chezmoi.io/). Color
 chezmoi init --apply T-Dynamos
 ```
 
-Applying with chezmoi runs `run_onchange_before_install-packages.sh` to install required Arch packages and dependencies automatically.
+Applying with chezmoi runs `run_onchange_before_install-packages.sh` to install required Arch packages and dependencies automatically (including `ryzen_smu-dkms-git`, `RyzenAdj`, and passwordless sudo setup on AMD systems).
+
+### RyzenAdj (AMD Power Profiles)
+
+The Waybar power profile switcher cycles through five modes:
+
+| Mode | Behaviour |
+|---|---|
+| `ultra-saver` | `power-saver` + CPU boost off + `ryzenadj` (`6W` STAPM / `8W` fast / `6W` slow / `60°C` core / `38°C` skin) |
+| `power-saver` | Stock `powerprofilesctl` `power-saver` |
+| `balanced` | Stock `powerprofilesctl` `balanced` |
+| `performance` | Stock `powerprofilesctl` `performance` |
+| `ultra-performance` | `performance` + CPU boost on + `ryzenadj` (`40W` STAPM / `40W` fast / `35W` slow / `90°C` core / `48°C` skin) + background watchdog |
+
+Additional behaviour in `power-profile.py` and `ryzenadj-monitor.py`:
+
+- **Stock limit snapshot/restore:** Entering `ultra-saver` or `ultra-performance` from a normal profile snapshots current limits to `~/.cache/ryzenadj-stock.json` and restores them when switching back.
+- **Background watchdog (`ryzenadj-monitor.py`):** Runs while `ultra-performance` is active (single-instance PID file at `~/.cache/ryzenadj-monitor.pid`). It polls `ryzenadj -i` every `5s`; if the EC overwrites any limit, it sends a `notify-send` alert (with icons), waits `3s`, verifies `ultra-performance` is still active, reapplies the limits, and confirms via notification. Cooldown (`15s`) and exponential backoff (up to `60s`) prevent tight loops.
+- **Live hover tooltip & styling:** Shows the active profile, CPU boost state, limit status (`✔ Applied` / `⚠ Overwritten` with an `overwritten` CSS class), live STAPM/Fast/Slow PPT and Core/Skin temps (cached `3s` in `~/.cache/ryzenadj-status.json`), watchdog status, and battery ETA. `style.py` includes `#quicklinks #custom-power-profile.ultra-saver` (`#2DD4BF`).
+
+If setting up manually on an AMD laptop:
+
+```bash
+# 1. Install dependencies & ryzen_smu kernel module
+sudo pacman -S --needed cmake pciutils dkms linux-headers
+yay -S --needed ryzen_smu-dkms-git
+echo ryzen_smu | sudo tee /etc/modules-load.d/ryzen_smu.conf
+sudo modprobe ryzen_smu
+
+# 2. Build and install RyzenAdj to a root-owned path
+git clone https://github.com/FlyGoat/RyzenAdj.git
+cmake -S RyzenAdj -B RyzenAdj/build -DCMAKE_BUILD_TYPE=Release
+cmake --build RyzenAdj/build -j"$(nproc)"
+sudo install -o root -g root -m 0755 RyzenAdj/build/ryzenadj /usr/local/bin/ryzenadj
+
+# 3. Allow passwordless sudo strictly for /usr/local/bin/ryzenadj
+echo "$USER ALL=(root) NOPASSWD: /usr/local/bin/ryzenadj" | sudo tee /etc/sudoers.d/ryzenadj
+sudo chmod 0440 /etc/sudoers.d/ryzenadj
+sudo visudo -cf /etc/sudoers.d/ryzenadj
+
+# 4. Verify
+sudo -n /usr/local/bin/ryzenadj -i
+```
 
 ---
 

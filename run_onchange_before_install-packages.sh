@@ -57,7 +57,11 @@ ARCH_PACKAGES=(
 
   # Bar shader build & Wayland/GL/PipeWire runtime
   gcc
+  cmake
   pkgconf
+  pciutils
+  dkms
+  linux-headers
   wayland
   wayland-protocols
   wlr-protocols
@@ -72,6 +76,7 @@ ARCH_PACKAGES=(
 
 AUR_PACKAGES=(
   woomer-sway
+  ryzen_smu-dkms-git
 )
 
 if command -v pacman >/dev/null 2>&1; then
@@ -182,4 +187,34 @@ if [ ! -f "$UDEV_BATTERY_RULE" ] || [ "$(cat "$UDEV_BATTERY_RULE")" != "$UDEV_BA
   echo "$UDEV_BATTERY_CONTENT" | sudo tee "$UDEV_BATTERY_RULE" >/dev/null
   sudo udevadm control --reload-rules
   sudo udevadm trigger --subsystem-match=power_supply
+fi
+
+# Configure ryzen_smu + RyzenAdj + passwordless sudo for Waybar ultra-saver / ultra-performance profiles (AMD only)
+if grep -qi "authenticamd" /proc/cpuinfo 2>/dev/null; then
+  RYZEN_MODULES_CONF="/etc/modules-load.d/ryzen_smu.conf"
+  if [ ! -f "$RYZEN_MODULES_CONF" ] || ! grep -qx "ryzen_smu" "$RYZEN_MODULES_CONF"; then
+    echo "ryzen_smu" | sudo tee "$RYZEN_MODULES_CONF" >/dev/null
+  fi
+  sudo modprobe ryzen_smu 2>/dev/null || echo "Warning: could not load ryzen_smu module (if Secure Boot is on, enroll the DKMS MOK key)." >&2
+
+  if [ ! -x /usr/local/bin/ryzenadj ]; then
+    echo "Building and installing RyzenAdj to /usr/local/bin/ryzenadj..."
+    tmp_ryzen="$(mktemp -d)"
+    if git clone --depth 1 https://github.com/FlyGoat/RyzenAdj.git "$tmp_ryzen/RyzenAdj"; then
+      cmake -S "$tmp_ryzen/RyzenAdj" -B "$tmp_ryzen/RyzenAdj/build" -DCMAKE_BUILD_TYPE=Release
+      cmake --build "$tmp_ryzen/RyzenAdj/build" -j"$(nproc)"
+      sudo install -o root -g root -m 0755 "$tmp_ryzen/RyzenAdj/build/ryzenadj" /usr/local/bin/ryzenadj
+    fi
+    rm -rf "$tmp_ryzen"
+  fi
+
+  RYZEN_SUDOERS="/etc/sudoers.d/ryzenadj"
+  if [ -x /usr/local/bin/ryzenadj ] && [ ! -f "$RYZEN_SUDOERS" ]; then
+    tmp_sudoers="$(mktemp)"
+    printf "%s ALL=(root) NOPASSWD: /usr/local/bin/ryzenadj\n" "${USER}" > "$tmp_sudoers"
+    if sudo visudo -cf "$tmp_sudoers"; then
+      sudo install -o root -g root -m 0440 "$tmp_sudoers" "$RYZEN_SUDOERS"
+    fi
+    rm -f "$tmp_sudoers"
+  fi
 fi

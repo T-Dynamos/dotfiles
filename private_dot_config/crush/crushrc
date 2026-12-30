@@ -2,16 +2,16 @@
 # Global Crush configuration (~/.config/crush/crushrc)
 # Managed via chezmoi
 
-# Local llama.cpp server (llama-server) with model auto-discovery
-provider add llamacpp \
-  --name "llama.cpp" \
-  --type llamacpp \
+# Local Strata server (Qwen4-35B-A3B on Radeon 780M gfx1103) with model auto-discovery
+provider add strata \
+  --name "Strata" \
+  --type openai-compat \
   --api-key sk-local \
-  --base-url "http://localhost:8080/v1" \
+  --base-url "http://127.0.0.1:8080/v1" \
   --discover-models true
 
-# Crush discovers model IDs exposed by llama-server's /v1/models endpoint.
-# Run llama-server in router mode with --models-dir to expose all local GGUFs.
+# Crush discovers model IDs exposed by Strata's /v1/models endpoint
+# (currently: qwen4-35b-a3b-ud-iq3_xxs, 128K context, OpenAI-compatible API).
 
 # Python language server for diagnostics and code navigation.
 lsp add pylsp --command pylsp \

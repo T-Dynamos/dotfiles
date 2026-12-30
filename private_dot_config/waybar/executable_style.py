@@ -385,6 +385,10 @@ window#waybar.hidden {{
   padding-right: 8px;
 }}
 
+#quicklinks #custom-power-profile.ultra-performance {{
+  color: #FF4D4D;
+}}
+
 #quicklinks #custom-power-profile.performance {{
   color: {pal["peach"]};
 }}
@@ -395,6 +399,10 @@ window#waybar.hidden {{
 
 #quicklinks #custom-power-profile.power-saver {{
   color: {pal["green"]};
+}}
+
+#quicklinks #custom-power-profile.ultra-saver {{
+  color: #2DD4BF;
 }}
 
 #quicklinks #battery.charging,

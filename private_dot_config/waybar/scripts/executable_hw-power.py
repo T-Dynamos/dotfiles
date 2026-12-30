@@ -2,12 +2,21 @@
 """
 hw-power.py: Unified Waybar power profile, thermal monitor, and RyzenAdj watchdog.
 
+Designed to avoid AMD SMU contention with amdgpu:
+  - `power` and `temp` NEVER call `ryzenadj -i`; they read sysfs/hwmon plus
+    the passive cache file written by `cycle` and `monitor`.
+  - Every `ryzenadj` call is serialized with an exclusive flock (SMU_LOCK_PATH).
+  - Rapid profile switches are serialized with CYCLE_LOCK_PATH and tracked with
+    a monotonic generation counter so an exiting/sleeping watchdog can never
+    reapply stale limits or clash with a new profile.
+
 Subcommands:
   power    Emit Waybar JSON for custom/power-profile (default).
-  temp     Emit Waybar JSON for custom/temperature (with Body/Skin STT temp).
+  temp     Emit Waybar JSON for custom/temperature (with cached Body/Skin STT).
   cycle    Cycle power profiles and manage stock snapshot / watchdog lifecycle.
-  monitor  Run background RyzenAdj watchdog while ultra-performance is active.
+  monitor  Run slow background RyzenAdj watchdog while ultra-performance is active.
 """
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -21,17 +30,21 @@ BOOST_PATH = Path("/sys/devices/system/cpu/cpufreq/boost")
 PPD_STATE_PATH = Path("/var/lib/power-profiles-daemon/state.ini")
 RYZENADJ_BIN = "/usr/local/bin/ryzenadj"
 
-ULTRA_STATE_PATH = Path.home() / ".cache" / "ryzenadj-ultra"
-STOCK_LIMITS_PATH = Path.home() / ".cache" / "ryzenadj-stock.json"
-STATUS_CACHE_PATH = Path.home() / ".cache" / "ryzenadj-status.json"
-MONITOR_PID_PATH = Path.home() / ".cache" / "ryzenadj-monitor.pid"
+CACHE_DIR = Path.home() / ".cache"
+ULTRA_STATE_PATH = CACHE_DIR / "ryzenadj-ultra"
+STOCK_LIMITS_PATH = CACHE_DIR / "ryzenadj-stock.json"
+STATUS_CACHE_PATH = CACHE_DIR / "ryzenadj-status.json"
+MONITOR_PID_PATH = CACHE_DIR / "ryzenadj-monitor.pid"
+GEN_PATH = CACHE_DIR / "ryzenadj-gen"
+SMU_LOCK_PATH = CACHE_DIR / "ryzenadj-smu.lock"
+CYCLE_LOCK_PATH = CACHE_DIR / "ryzenadj-cycle.lock"
 
-STATUS_CACHE_TTL = 3.0
 TOLERANCE = 0.5
-POLL_INTERVAL = 5.0
+POLL_INTERVAL = 20.0
 REAPPLY_DELAY = 3.0
-MIN_COOLDOWN = 15.0
+MIN_COOLDOWN = 20.0
 MAX_BACKOFF = 60.0
+CACHE_STALE_SEC = 60.0
 NOTIFY_EXPIRE_MS = 4000
 NOTIFY_REPLACE_ID = 91042
 
@@ -81,14 +94,40 @@ def _handle_stop(signum, frame):
     _stop = True
 
 
-def _sleep_interruptible(seconds: float) -> bool:
+def _sleep_interruptible(seconds: float, expected_gen: int | None = None) -> bool:
+    """Sleep in short slices. Returns False if signaled or generation changed."""
     deadline = time.monotonic() + seconds
     while not _stop:
+        if expected_gen is not None and read_gen() != expected_gen:
+            return False
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return True
         time.sleep(min(0.25, remaining))
     return False
+
+
+def _atomic_write(path: Path, text: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f"{path.suffix}.tmp.{os.getpid()}")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def read_gen() -> int:
+    try:
+        return int(GEN_PATH.read_text().strip())
+    except Exception:
+        return 0
+
+
+def bump_gen() -> int:
+    nxt = read_gen() + 1
+    try:
+        _atomic_write(GEN_PATH, str(nxt))
+    except Exception:
+        pass
+    return nxt
 
 
 def limits_to_args(limits: dict[str, float]) -> list[str]:
@@ -140,8 +179,7 @@ def get_ultra_state() -> bool:
 
 def set_ultra_state(enabled: bool):
     try:
-        ULTRA_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        ULTRA_STATE_PATH.write_text("1" if enabled else "0")
+        _atomic_write(ULTRA_STATE_PATH, "1" if enabled else "0")
     except Exception:
         pass
 
@@ -169,70 +207,98 @@ def set_boost(enabled: bool):
     )
 
 
-def apply_ryzenadj(args: list[str]) -> bool:
+def _with_smu_lock(fn, blocking: bool = True):
+    """Serialize all ryzenadj calls so two processes never touch the SMU at once."""
+    SMU_LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with open(SMU_LOCK_PATH, "a+") as lock_fd:
+        flags = fcntl.LOCK_EX if blocking else (fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(lock_fd.fileno(), flags)
+        except BlockingIOError:
+            return None
+        try:
+            return fn()
+        finally:
+            try:
+                fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
+            except Exception:
+                pass
+
+
+def apply_ryzenadj(args: list[str], blocking: bool = True) -> bool:
     if not args or not Path(RYZENADJ_BIN).exists():
         return False
-    try:
-        res = subprocess.run(
-            ["sudo", "-n", RYZENADJ_BIN, *args],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=5,
-            check=False,
-        )
-        return res.returncode == 0
-    except Exception:
-        return False
 
-
-def read_metrics(use_cache: bool = True) -> dict[str, float] | None:
-    if use_cache and STATUS_CACHE_PATH.exists():
+    def _run() -> bool:
         try:
-            cached = json.loads(STATUS_CACHE_PATH.read_text())
-            if time.time() - float(cached.get("ts", 0)) < STATUS_CACHE_TTL:
-                data = cached.get("metrics")
-                if isinstance(data, dict) and data:
-                    return data
+            res = subprocess.run(
+                ["sudo", "-n", RYZENADJ_BIN, *args],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+                check=False,
+            )
+            return res.returncode == 0
         except Exception:
-            pass
+            return False
 
-    if not Path(RYZENADJ_BIN).exists():
-        return None
+    result = _with_smu_lock(_run, blocking=blocking)
+    return bool(result)
+
+
+def read_cached_metrics() -> tuple[dict[str, float] | None, float | None]:
+    """Read passive cache only. Never invokes ryzenadj / SMU."""
+    if not STATUS_CACHE_PATH.exists():
+        return None, None
     try:
-        res = subprocess.run(
-            ["sudo", "-n", RYZENADJ_BIN, "-i"],
-            capture_output=True,
-            text=True,
-            timeout=4,
-            check=False,
-        )
-    except Exception:
-        return None
-    if res.returncode != 0:
-        return None
-
-    metrics: dict[str, float] = {}
-    for line in res.stdout.splitlines():
-        m = re.match(r"^\|\s*([^|]+?)\s*\|\s*([0-9]+(?:\.[0-9]+)?)\s*\|", line)
-        if m:
-            label = m.group(1).strip()
-            if label in METRIC_MAP:
-                metrics[METRIC_MAP[label]] = float(m.group(2))
-
-    if metrics:
-        try:
-            STATUS_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-            STATUS_CACHE_PATH.write_text(json.dumps({"ts": time.time(), "metrics": metrics}))
-        except Exception:
-            pass
-    return metrics if metrics else None
-
-
-def invalidate_status_cache():
-    try:
-        STATUS_CACHE_PATH.unlink(missing_ok=True)
+        cached = json.loads(STATUS_CACHE_PATH.read_text())
+        data = cached.get("metrics")
+        ts = float(cached.get("ts", 0))
+        if isinstance(data, dict) and data and ts > 0:
+            return data, max(0.0, time.time() - ts)
     except Exception:
         pass
+    return None, None
+
+
+def write_cached_metrics(metrics: dict[str, float]):
+    try:
+        _atomic_write(STATUS_CACHE_PATH, json.dumps({"ts": time.time(), "metrics": metrics}))
+    except Exception:
+        pass
+
+
+def query_smu_metrics(blocking: bool = True) -> dict[str, float] | None:
+    """Query `ryzenadj -i` under the SMU lock and update the passive cache."""
+    if not Path(RYZENADJ_BIN).exists():
+        return None
+
+    def _run() -> dict[str, float] | None:
+        try:
+            res = subprocess.run(
+                ["sudo", "-n", RYZENADJ_BIN, "-i"],
+                capture_output=True,
+                text=True,
+                timeout=4,
+                check=False,
+            )
+        except Exception:
+            return None
+        if res.returncode != 0:
+            return None
+
+        metrics: dict[str, float] = {}
+        for line in res.stdout.splitlines():
+            m = re.match(r"^\|\s*([^|]+?)\s*\|\s*([0-9]+(?:\.[0-9]+)?)\s*\|", line)
+            if m:
+                label = m.group(1).strip()
+                if label in METRIC_MAP:
+                    metrics[METRIC_MAP[label]] = float(m.group(2))
+        if metrics:
+            write_cached_metrics(metrics)
+        return metrics if metrics else None
+
+    return _with_smu_lock(_run, blocking=blocking)
 
 
 def find_drifted(metrics: dict[str, float], target: dict[str, float]) -> list[str]:
@@ -247,15 +313,17 @@ def find_drifted(metrics: dict[str, float], target: dict[str, float]) -> list[st
     return drifted
 
 
-def save_stock_limits():
-    metrics = read_metrics(use_cache=False)
+def save_stock_limits_once():
+    """Snapshot stock limits once before leaving a normal profile for an ultra mode."""
+    if STOCK_LIMITS_PATH.exists():
+        return
+    metrics = query_smu_metrics(blocking=True)
     if not metrics:
         return
     limits = {k: metrics[k] for k in LIMIT_KEYS if k in metrics}
     if limits:
         try:
-            STOCK_LIMITS_PATH.parent.mkdir(parents=True, exist_ok=True)
-            STOCK_LIMITS_PATH.write_text(json.dumps(limits))
+            _atomic_write(STOCK_LIMITS_PATH, json.dumps(limits))
         except Exception:
             pass
 
@@ -265,7 +333,7 @@ def restore_stock_limits():
         return
     try:
         limits = json.loads(STOCK_LIMITS_PATH.read_text())
-        apply_ryzenadj(limits_to_args(limits))
+        apply_ryzenadj(limits_to_args(limits), blocking=True)
         STOCK_LIMITS_PATH.unlink(missing_ok=True)
     except Exception:
         pass
@@ -317,12 +385,12 @@ def get_monitor_pid() -> int | None:
         return None
 
 
-def start_monitor():
+def start_monitor(expected_gen: int):
     if get_monitor_pid() is not None:
         return
     try:
         subprocess.Popen(
-            [sys.executable, str(Path(__file__).resolve()), "monitor"],
+            [sys.executable, str(Path(__file__).resolve()), "monitor", str(expected_gen)],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -333,14 +401,29 @@ def start_monitor():
         pass
 
 
-def stop_monitor():
+def stop_monitor(wait_sec: float = 1.0):
     try:
-        pid = int(MONITOR_PID_PATH.read_text().strip())
-        os.kill(pid, signal.SIGTERM)
+        old_pid = int(MONITOR_PID_PATH.read_text().strip())
     except Exception:
-        pass
+        return
     try:
-        MONITOR_PID_PATH.unlink(missing_ok=True)
+        os.kill(old_pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    except Exception:
+        return
+
+    deadline = time.monotonic() + wait_sec
+    while time.monotonic() < deadline:
+        try:
+            os.kill(old_pid, 0)
+            time.sleep(0.05)
+        except ProcessLookupError:
+            break
+
+    try:
+        if MONITOR_PID_PATH.exists() and MONITOR_PID_PATH.read_text().strip() == str(old_pid):
+            MONITOR_PID_PATH.unlink()
     except Exception:
         pass
 
@@ -355,7 +438,7 @@ def acquire_pid() -> bool:
                 return False
         except (ValueError, ProcessLookupError, PermissionError):
             pass
-    MONITOR_PID_PATH.write_text(str(os.getpid()))
+    _atomic_write(MONITOR_PID_PATH, str(os.getpid()))
     return True
 
 
@@ -432,37 +515,49 @@ def get_battery_time() -> tuple[str, str]:
 
 
 def cmd_cycle():
-    curr = get_profile()
-    try:
-        nxt = ORDER[(ORDER.index(curr) + 1) % len(ORDER)]
-    except ValueError:
-        nxt = "power-saver"
+    CYCLE_LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with open(CYCLE_LOCK_PATH, "a+") as lock_fd:
+        # Serialize rapid clicks so transitions never interleave.
+        fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX)
+        try:
+            gen = bump_gen()
+            stop_monitor(wait_sec=1.0)
 
-    if nxt == "ultra-saver":
-        stop_monitor()
-        if curr not in TARGET_LIMITS:
-            save_stock_limits()
-        set_ultra_state(False)
-        subprocess.run(["powerprofilesctl", "set", "power-saver"], check=False)
-        set_boost(False)
-        apply_ryzenadj(limits_to_args(TARGET_LIMITS["ultra-saver"]))
-    elif nxt == "ultra-performance":
-        if curr not in TARGET_LIMITS:
-            save_stock_limits()
-        set_boost(True)
-        subprocess.run(["powerprofilesctl", "set", "performance"], check=False)
-        set_ultra_state(True)
-        apply_ryzenadj(limits_to_args(TARGET_LIMITS["ultra-performance"]))
-        start_monitor()
-    else:
-        stop_monitor()
-        set_ultra_state(False)
-        set_boost(True)
-        subprocess.run(["powerprofilesctl", "set", nxt], check=False)
-        if curr in TARGET_LIMITS:
-            restore_stock_limits()
+            curr = get_profile()
+            try:
+                nxt = ORDER[(ORDER.index(curr) + 1) % len(ORDER)]
+            except ValueError:
+                nxt = "power-saver"
 
-    invalidate_status_cache()
+            if nxt == "ultra-saver":
+                if curr not in TARGET_LIMITS:
+                    save_stock_limits_once()
+                set_ultra_state(False)
+                subprocess.run(["powerprofilesctl", "set", "power-saver"], check=False)
+                set_boost(False)
+                apply_ryzenadj(limits_to_args(TARGET_LIMITS["ultra-saver"]), blocking=True)
+                query_smu_metrics(blocking=True)
+            elif nxt == "ultra-performance":
+                if curr not in TARGET_LIMITS:
+                    save_stock_limits_once()
+                set_boost(True)
+                subprocess.run(["powerprofilesctl", "set", "performance"], check=False)
+                set_ultra_state(True)
+                apply_ryzenadj(limits_to_args(TARGET_LIMITS["ultra-performance"]), blocking=True)
+                query_smu_metrics(blocking=True)
+                start_monitor(gen)
+            else:
+                set_ultra_state(False)
+                set_boost(True)
+                subprocess.run(["powerprofilesctl", "set", nxt], check=False)
+                if curr in TARGET_LIMITS:
+                    restore_stock_limits()
+                query_smu_metrics(blocking=True)
+        finally:
+            try:
+                fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
+            except Exception:
+                pass
 
 
 def cmd_power():
@@ -478,18 +573,19 @@ def cmd_power():
     ]
 
     overwritten = False
-    metrics = read_metrics(use_cache=True)
+    metrics, age = read_cached_metrics()
     if metrics:
+        age_note = f" (cached {int(age)}s ago)" if (age is not None and age >= CACHE_STALE_SEC) else ""
         target = TARGET_LIMITS.get(prof)
         if target:
             drifted = find_drifted(metrics, target)
             if drifted:
                 overwritten = True
-                tooltip_lines.append(f"Limits: ⚠ Overwritten ({', '.join(drifted[:2])})")
+                tooltip_lines.append(f"Limits: ⚠ Overwritten ({', '.join(drifted[:2])}){age_note}")
             else:
-                tooltip_lines.append("Limits: ✔ Applied")
+                tooltip_lines.append(f"Limits: ✔ Applied{age_note}")
         else:
-            tooltip_lines.append("Limits: Stock / PPD managed")
+            tooltip_lines.append(f"Limits: Stock / PPD managed{age_note}")
 
         for label, vk, lk, unit in (
             ("STAPM", "stapm-value", "stapm-limit", "W"),
@@ -505,11 +601,11 @@ def cmd_power():
             else:
                 tooltip_lines.append(f"  {label}: {metrics[lk]:.0f}{unit}")
     else:
-        tooltip_lines.append("Limits: Unavailable (ryzenadj -i failed)")
+        tooltip_lines.append("Limits: No snapshot yet (switch profile to refresh)")
 
     if prof == "ultra-performance":
         pid = get_monitor_pid()
-        tooltip_lines.append(f"Watchdog: Active (PID {pid})" if pid else "Watchdog: Stopped")
+        tooltip_lines.append(f"Watchdog: Active (PID {pid}, {int(POLL_INTERVAL)}s poll)" if pid else "Watchdog: Stopped")
 
     if bat_st == "charging" and time_str:
         tooltip_lines.append(f"Battery: Charging ({time_str} to full)")
@@ -564,14 +660,27 @@ def read_temp_c(hwmon: Path | None, filename: str = "temp1_input") -> float | No
     return raw / 1000.0 if raw is not None else None
 
 
+def read_power_w(hwmon: Path | None) -> float | None:
+    if hwmon is None:
+        return None
+    for name in ("power1_average", "power1_input"):
+        raw = read_int(hwmon / name)
+        if raw is not None:
+            return raw / 1_000_000.0
+    return None
+
+
 def cmd_temp():
+    """Read live sensors from sysfs/hwmon and body/limit info strictly from cache."""
     hwmons = find_hwmons()
     cpu_temp = (
         read_temp_c(hwmons.get("k10temp"), "temp1_input")
         or read_temp_c(hwmons.get("thinkpad"), "temp1_input")
         or read_temp_c(hwmons.get("acpitz"), "temp1_input")
     )
-    gpu_temp = read_temp_c(hwmons.get("amdgpu"), "temp1_input")
+    gpu_hwmon = hwmons.get("amdgpu")
+    gpu_temp = read_temp_c(gpu_hwmon, "temp1_input")
+    gpu_power_w = read_power_w(gpu_hwmon)
     nvme_temp = read_temp_c(hwmons.get("nvme"), "temp1_input")
     wifi_temp = read_temp_c(hwmons.get("ath11k_hwmon"), "temp1_input")
 
@@ -579,11 +688,12 @@ def cmd_temp():
     fan1 = read_int(tp / "fan1_input") if tp else None
     fan2 = read_int(tp / "fan2_input") if tp else None
 
-    metrics = read_metrics(use_cache=True) or {}
+    metrics, age = read_cached_metrics()
+    metrics = metrics or {}
     body_val = metrics.get("apu-skin-value")
     body_lim = metrics.get("apu-skin-temp")
-    core_val = metrics.get("tctl-value", cpu_temp)
     core_lim = metrics.get("tctl-temp")
+    core_val = cpu_temp if cpu_temp is not None else metrics.get("tctl-value")
     stapm_val, stapm_lim = metrics.get("stapm-value"), metrics.get("stapm-limit")
     fast_val, fast_lim = metrics.get("fast-value"), metrics.get("fast-limit")
     slow_val, slow_lim = metrics.get("slow-value"), metrics.get("slow-limit")
@@ -616,12 +726,13 @@ def cmd_temp():
         state_label = "✔ Normal"
 
     display_temp = f"{cpu_temp:.0f}°C" if cpu_temp is not None else "N/A"
+    age_note = f" (cached {int(age)}s ago)" if (age is not None and age >= CACHE_STALE_SEC) else ""
     lines = [f"Thermal Status: {state_label}"]
 
     if body_val is not None and body_lim is not None:
-        lines.append(f"Body / Skin (STT): {body_val:.1f}°C / {body_lim:.0f}°C ({body_lim - body_val:+.1f}°C)")
+        lines.append(f"Body / Skin (STT): {body_val:.1f}°C / {body_lim:.0f}°C ({body_lim - body_val:+.1f}°C){age_note}")
     elif body_val is not None:
-        lines.append(f"Body / Skin (STT): {body_val:.1f}°C")
+        lines.append(f"Body / Skin (STT): {body_val:.1f}°C{age_note}")
 
     if core_val is not None and core_lim is not None:
         lines.append(f"CPU (Tctl): {core_val:.1f}°C / {core_lim:.0f}°C")
@@ -630,6 +741,8 @@ def cmd_temp():
 
     if gpu_temp is not None:
         lines.append(f"GPU (edge): {gpu_temp:.1f}°C")
+    if gpu_power_w is not None:
+        lines.append(f"APU Power (PPT): {gpu_power_w:.1f}W")
     if nvme_temp is not None:
         lines.append(f"NVMe: {nvme_temp:.1f}°C")
     if wifi_temp is not None:
@@ -645,7 +758,7 @@ def cmd_temp():
             ppt_parts.append(f"Fast {fast_val:.1f}/{fast_lim:.0f}W")
         if slow_val is not None and slow_lim is not None:
             ppt_parts.append(f"Slow {slow_val:.1f}/{slow_lim:.0f}W")
-        lines.append(f"Power: {' · '.join(ppt_parts)}")
+        lines.append(f"Limits: {' · '.join(ppt_parts)}{age_note}")
 
     print(json.dumps({
         "text": f"{display_temp} \uf2c9",
@@ -654,9 +767,18 @@ def cmd_temp():
     }))
 
 
-def cmd_monitor():
+def _is_still_ultra(expected_gen: int) -> bool:
+    if _stop or read_gen() != expected_gen:
+        return False
+    return get_ultra_state() and get_base_profile() == "performance"
+
+
+def cmd_monitor(expected_gen: int | None = None):
     signal.signal(signal.SIGTERM, _handle_stop)
     signal.signal(signal.SIGINT, _handle_stop)
+
+    if expected_gen is None:
+        expected_gen = read_gen()
 
     if not acquire_pid():
         return
@@ -668,28 +790,25 @@ def cmd_monitor():
         consecutive_failures = 0
         last_reapply = 0.0
 
-        while not _stop:
-            if not (get_ultra_state() and get_base_profile() == "performance"):
+        while _is_still_ultra(expected_gen):
+            if not _sleep_interruptible(POLL_INTERVAL, expected_gen=expected_gen):
+                break
+            if not _is_still_ultra(expected_gen):
                 break
 
-            metrics = read_metrics(use_cache=False)
+            # Non-blocking SMU query so we skip if a profile switch is in progress.
+            metrics = query_smu_metrics(blocking=False)
             if metrics is None:
-                if not _sleep_interruptible(POLL_INTERVAL):
-                    break
                 continue
 
             drifted = find_drifted(metrics, target)
             if not drifted:
                 consecutive_failures = 0
-                if not _sleep_interruptible(POLL_INTERVAL):
-                    break
                 continue
 
             cooldown = min(MAX_BACKOFF, MIN_COOLDOWN * (2 ** consecutive_failures))
             since_last = time.monotonic() - last_reapply
             if last_reapply > 0 and since_last < cooldown:
-                if not _sleep_interruptible(min(POLL_INTERVAL, cooldown - since_last)):
-                    break
                 continue
 
             summary = ", ".join(drifted[:3])
@@ -702,18 +821,20 @@ def cmd_monitor():
                 icon="dialog-warning",
             )
 
-            if not _sleep_interruptible(REAPPLY_DELAY):
+            if not _sleep_interruptible(REAPPLY_DELAY, expected_gen=expected_gen):
                 break
-            if not (get_ultra_state() and get_base_profile() == "performance"):
+            if not _is_still_ultra(expected_gen):
                 break
 
-            ok = apply_ryzenadj(ultra_args)
+            ok = apply_ryzenadj(ultra_args, blocking=False)
             last_reapply = time.monotonic()
 
-            if not _sleep_interruptible(1.0):
+            if not _sleep_interruptible(1.0, expected_gen=expected_gen):
+                break
+            if not _is_still_ultra(expected_gen):
                 break
 
-            after = read_metrics(use_cache=False)
+            after = query_smu_metrics(blocking=False)
             remaining = find_drifted(after, target) if after else []
 
             if ok and after and not remaining:
@@ -734,9 +855,6 @@ def cmd_monitor():
                     icon="dialog-error",
                     timeout_ms=6000,
                 )
-
-            if not _sleep_interruptible(POLL_INTERVAL):
-                break
     finally:
         release_pid()
 
@@ -750,7 +868,8 @@ def main():
     elif cmd in ("cycle", "next"):
         cmd_cycle()
     elif cmd == "monitor":
-        cmd_monitor()
+        gen = int(sys.argv[2]) if len(sys.argv) > 2 else None
+        cmd_monitor(gen)
     else:
         print(f"Usage: {sys.argv[0]} [power|temp|cycle|monitor]", file=sys.stderr)
         sys.exit(2)

@@ -73,6 +73,36 @@ sudo visudo -cf /etc/sudoers.d/ryzenadj
 sudo -n /usr/local/bin/ryzenadj -i
 ```
 
+### Battery Charge Curve ETA
+
+`hw-power.py power` uses a calibrated, per-battery piecewise CC-CV charging model (`battery_charge_curve.py` + `battery_curves.json`) instead of a naive linear `(full − now) / power` estimate, which badly underestimates charging time during the constant-voltage (CV) taper.
+
+- **Strict battery matching:** Activates only when `manufacturer`, `model_name`, and `serial_number` in `/sys/class/power_supply/BAT*` all match (`Sunwoda` / `5B11M90032` / `SN 11246`). Other laptops/batteries fall back transparently to linear ETA.
+- **Slow-charger fallback:** If live charging power is below `70%` of the curve's expected wattage at the current SoC, it also falls back to linear ETA.
+- **Calibrated from 834 samples** (`15.74% → 90.56%`, `45.88 Wh` full capacity, **91.13%** effective charging efficiency).
+
+![Battery Charge Curve](assets/battery-charge-curve.png)
+
+| Stage | SoC Range | Model Behavior |
+|---|---|---|
+| 1. High-rate | `0% – 29.5%` | `46.63 W` constant (peaked at `49.5 W`) |
+| 2. Step-down | `29.5% – 50.0%` | `37.30 W` constant (`~2.26 A`) |
+| Transition | `50.0% – 59.0%` | Linear ramp `37.30 W → 28.25 W` |
+| 3. Constant Current | `59.0% – 83.0%` | `1.70 A` CC (`28.25 W → 29.46 W` as voltage rises) |
+| 4. CV Taper | `83.0% – 100%` | `P(SoC) = 167.707 − 1.666 × SoC` (floor `1.5 W`, `17.365 V` ceiling, `τ = 19.05 min`, **R² = 0.99983**) |
+
+Predicted charge times (with `91.13%` efficiency and `1.5 W` cutoff floor):
+
+| Range | Estimated Time |
+|---|---:|
+| `0% → 50%` | `36m` (`35.7 min`) |
+| `0% → 80%` | `1h 06m` (`66.1 min`) |
+| `0% → 90%` | `1h 18m` (`78.4 min`) |
+| `0% → 95%` | `1h 30m` (`89.8 min`) |
+| `0% → 98%` | `1h 43m` (`103.5 min`) |
+| `0% → 100%` | `2h 08m` (`127.9 min`) |
+| `15% → 100%` | `1h 58m` (`118.2 min`) |
+
 ---
 
 ## Keybindings

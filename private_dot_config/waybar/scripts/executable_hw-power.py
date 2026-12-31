@@ -164,7 +164,6 @@ def notify(
                 "-i", icon,
                 "-t", str(timeout_ms),
                 "-r", str(NOTIFY_REPLACE_ID),
-                "-e",
                 "-a", "RyzenAdj Monitor",
                 title,
                 body,

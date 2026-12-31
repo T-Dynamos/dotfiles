@@ -46,10 +46,10 @@
     }
   },
   "notification-visibility": {
-    "example-name": {
+    "ryzenadj-monitor": {
       "state": "muted",
-      "urgency": "Normal",
-      "app-name": "example.app.id"
+      "app-name": "^RyzenAdj Monitor$",
+      "override-urgency": "low"
     }
   },
   "widgets": [

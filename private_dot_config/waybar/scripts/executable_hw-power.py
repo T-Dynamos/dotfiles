@@ -26,6 +26,14 @@ import subprocess
 import sys
 import time
 
+SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+try:
+    from battery_charge_curve import estimate_charge_minutes
+except Exception:
+    estimate_charge_minutes = None
+
 BOOST_PATH = Path("/sys/devices/system/cpu/cpufreq/boost")
 PPD_STATE_PATH = Path("/var/lib/power-profiles-daemon/state.ini")
 RYZENADJ_BIN = "/usr/local/bin/ryzenadj"
@@ -450,10 +458,10 @@ def release_pid():
         pass
 
 
-def get_battery_time() -> tuple[str, str]:
+def get_battery_time() -> tuple[str, str, str]:
     psy = Path("/sys/class/power_supply")
     if not psy.exists():
-        return "", ""
+        return "", "", ""
 
     for bat in sorted(psy.glob("BAT*")):
         status_file = bat / "status"
@@ -462,7 +470,7 @@ def get_battery_time() -> tuple[str, str]:
         capacity = int(capacity_file.read_text().strip()) if capacity_file.exists() else 0
 
         if status in ("Full", "Not charging", "") or (status == "Charging" and capacity >= 100):
-            return "", "idle"
+            return "", "idle", ""
 
         energy_file = bat / "energy_now"
         energy_full_file = bat / "energy_full"
@@ -472,11 +480,13 @@ def get_battery_time() -> tuple[str, str]:
         current_file = bat / "current_now"
 
         now, full, rate = 0, 0, 0
+        has_energy_power = False
         if energy_file.exists() and power_file.exists():
             try:
                 now = int(energy_file.read_text().strip())
                 full = int(energy_full_file.read_text().strip()) if energy_full_file.exists() else now
                 rate = int(power_file.read_text().strip())
+                has_energy_power = True
             except Exception:
                 pass
         elif charge_file.exists() and current_file.exists():
@@ -488,30 +498,37 @@ def get_battery_time() -> tuple[str, str]:
                 pass
 
         if rate < 100000:
-            return "", "idle"
+            return "", "idle", ""
 
         if status == "Discharging":
             hours_float = now / rate
             if hours_float > 50:
-                return "", "discharging"
+                return "", "discharging", ""
             hrs = int(hours_float)
             mins = int((hours_float - hrs) * 60)
             text = "<1m" if (hrs == 0 and mins == 0) else (f"{mins}m" if hrs == 0 else f"{hrs}h {mins:02d}m")
-            return text, "discharging"
+            return text, "discharging", ""
         elif status == "Charging":
             if full <= now:
-                return "", "idle"
+                return "", "idle", ""
+            source = "linear"
             hours_float = (full - now) / rate
+            if has_energy_power and estimate_charge_minutes is not None:
+                calibrated = estimate_charge_minutes(bat, now, full, rate)
+                if calibrated is not None:
+                    est_min, _curve_name = calibrated
+                    hours_float = est_min / 60.0
+                    source = "curve"
             if hours_float > 50:
-                return "", "charging"
+                return "", "charging", ""
             hrs = int(hours_float)
             mins = int((hours_float - hrs) * 60)
             if hrs == 0 and mins == 0:
-                return "", "idle"
+                return "", "idle", ""
             text = f"{mins}m" if hrs == 0 else f"{hrs}h {mins:02d}m"
-            return text, "charging"
+            return text, "charging", source
 
-    return "", ""
+    return "", "", ""
 
 
 def cmd_cycle():
@@ -563,7 +580,7 @@ def cmd_cycle():
 def cmd_power():
     prof = get_profile()
     boost_on = get_boost()
-    time_str, bat_st = get_battery_time()
+    time_str, bat_st, bat_src = get_battery_time()
     icon = ICONS.get(prof, "\uf0e7")
     display_text = f"{time_str} {icon}" if time_str else icon
 
@@ -608,7 +625,8 @@ def cmd_power():
         tooltip_lines.append(f"Watchdog: Active (PID {pid}, {int(POLL_INTERVAL)}s poll)" if pid else "Watchdog: Stopped")
 
     if bat_st == "charging" and time_str:
-        tooltip_lines.append(f"Battery: Charging ({time_str} to full)")
+        src_note = " · curve ETA" if bat_src == "curve" else ""
+        tooltip_lines.append(f"Battery: Charging ({time_str} to full{src_note})")
     elif bat_st == "discharging" and time_str:
         tooltip_lines.append(f"Battery: Discharging ({time_str} left)")
     elif bat_st == "idle":

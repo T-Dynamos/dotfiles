@@ -1,0 +1,33 @@
+{
+  "batteries": [
+    {
+      "name": "Sunwoda 5B11M90032 (SN 11246)",
+      "match": {
+        "manufacturer": "Sunwoda",
+        "model_name": "5B11M90032",
+        "serial_number": "11246"
+      },
+      "measured_date": "2026-12-31",
+      "measured_samples": 834,
+      "measured_soc_range_pct": [15.74, 90.56],
+      "energy_full_wh": 45.88,
+      "efficiency": 0.9113,
+      "stages": [
+        { "soc_start": 0.0,  "soc_end": 29.5, "p_start_w": 46.63, "p_end_w": 46.63 },
+        { "soc_start": 29.5, "soc_end": 50.0, "p_start_w": 37.30, "p_end_w": 37.30 },
+        { "soc_start": 50.0, "soc_end": 59.0, "p_start_w": 37.30, "p_end_w": 28.25 },
+        { "soc_start": 59.0, "soc_end": 83.0, "p_start_w": 28.25, "p_end_w": 29.46 }
+      ],
+      "cv_taper": {
+        "soc_start": 83.0,
+        "slope_w_per_pct": -1.666,
+        "intercept_w": 167.707,
+        "min_power_w": 1.5,
+        "v_ceiling_v": 17.365,
+        "tau_min": 19.05,
+        "r2_linear_soc": 0.999832,
+        "r2_exp_time": 0.999835
+      }
+    }
+  ]
+}
